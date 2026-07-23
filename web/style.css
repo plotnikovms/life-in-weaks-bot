@@ -1,0 +1,491 @@
+:root {
+    --bg:
+        var(
+            --tg-theme-bg-color,
+            #08131d
+        );
+
+    --secondary-bg:
+        var(
+            --tg-theme-secondary-bg-color,
+            #0d1b27
+        );
+
+    --text:
+        var(
+            --tg-theme-text-color,
+            #f3f7fa
+        );
+
+    --hint:
+        var(
+            --tg-theme-hint-color,
+            #8ca0ae
+        );
+
+    --accent:
+        var(
+            --tg-theme-button-color,
+            #26c6b7
+        );
+
+    --cell-left:
+        color-mix(
+            in srgb,
+            var(--hint) 45%,
+            transparent
+        );
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html {
+    background: var(--bg);
+}
+
+body {
+    margin: 0;
+
+    min-height: 100vh;
+
+    background:
+        radial-gradient(
+            circle at 50% -20%,
+            color-mix(
+                in srgb,
+                var(--accent) 16%,
+                transparent
+            ),
+            transparent 42%
+        ),
+        var(--bg);
+
+    color: var(--text);
+
+    font-family:
+        -apple-system,
+        BlinkMacSystemFont,
+        "Segoe UI",
+        sans-serif;
+}
+
+.app {
+    width: min(100%, 1500px);
+
+    margin: 0 auto;
+
+    padding:
+        max(
+            20px,
+            env(safe-area-inset-top)
+        )
+        18px
+        max(
+            28px,
+            env(safe-area-inset-bottom)
+        );
+}
+
+/* Header */
+
+.hero {
+    display: flex;
+
+    align-items: flex-end;
+    justify-content: space-between;
+
+    gap: 18px;
+
+    margin-bottom: 18px;
+}
+
+.eyebrow {
+    margin: 0 0 5px;
+
+    color: var(--accent);
+
+    font-size: 12px;
+    font-weight: 700;
+
+    letter-spacing: 0.14em;
+}
+
+h1 {
+    margin: 0;
+
+    font-size:
+        clamp(
+            28px,
+            5vw,
+            46px
+        );
+
+    line-height: 1;
+
+    letter-spacing: -0.035em;
+}
+
+.subtitle {
+    margin: 7px 0 0;
+
+    color: var(--hint);
+
+    font-size: 14px;
+}
+
+/* Legend */
+
+.legend {
+    display: grid;
+
+    gap: 6px;
+
+    color: var(--hint);
+
+    font-size: 12px;
+}
+
+.legend span {
+    display: flex;
+
+    align-items: center;
+
+    gap: 7px;
+}
+
+.legend-box {
+    display: inline-block;
+
+    width: 12px;
+    height: 12px;
+
+    border-radius: 3px;
+}
+
+.legend-box.lived {
+    background: var(--accent);
+}
+
+.legend-box.left {
+    border:
+        1.5px solid
+        var(--cell-left);
+}
+
+/* Statistics */
+
+.stats {
+    display: grid;
+
+    grid-template-columns:
+        repeat(3, 1fr);
+
+    gap: 8px;
+
+    margin-bottom: 20px;
+}
+
+.stats article {
+    padding: 10px 12px;
+
+    border:
+        1px solid
+        color-mix(
+            in srgb,
+            var(--hint) 20%,
+            transparent
+        );
+
+    border-radius: 14px;
+
+    background:
+        color-mix(
+            in srgb,
+            var(--secondary-bg) 86%,
+            transparent
+        );
+}
+
+.stat-label {
+    display: block;
+
+    margin-bottom: 4px;
+
+    color: var(--hint);
+
+    font-size: 11px;
+}
+
+.stats strong {
+    display: block;
+
+    font-size:
+        clamp(
+            14px,
+            3vw,
+            19px
+        );
+
+    font-weight: 650;
+}
+
+/* Calendar */
+
+.calendar-section {
+    width: 100%;
+}
+
+.calendar-blocks {
+    display: grid;
+
+    /*
+        Default:
+        2 blocks per row.
+    */
+    grid-template-columns:
+        repeat(
+            2,
+            minmax(0, 1fr)
+        );
+
+    gap: 16px;
+
+    align-items: start;
+}
+
+.life-block {
+    min-width: 0;
+
+    padding: 12px;
+
+    border:
+        1px solid
+        color-mix(
+            in srgb,
+            var(--hint) 18%,
+            transparent
+        );
+
+    border-radius: 16px;
+
+    background:
+        color-mix(
+            in srgb,
+            var(--secondary-bg) 78%,
+            transparent
+        );
+}
+
+.block-title {
+    margin: 0 0 8px;
+
+    color: var(--text);
+
+    font-size: 13px;
+    font-weight: 600;
+}
+
+/*
+    First column = year.
+
+    Then 12 columns =
+    Jan ... Dec.
+*/
+
+.block-month-header,
+.block-grid {
+    display: grid;
+
+    grid-template-columns:
+        22px
+        repeat(
+            12,
+            minmax(0, 1fr)
+        );
+
+    gap: 4px;
+}
+
+.block-month-header {
+    margin-bottom: 4px;
+
+    color: var(--hint);
+
+    font-size: 8px;
+
+    text-align: center;
+}
+
+.year-label {
+    display: flex;
+
+    align-items: center;
+    justify-content: flex-end;
+
+    padding-right: 2px;
+
+    color: var(--hint);
+
+    font-size: 8px;
+
+    font-variant-numeric:
+        tabular-nums;
+}
+
+.month-cell {
+    width: 100%;
+
+    aspect-ratio: 1;
+
+    border:
+        1px solid
+        var(--cell-left);
+
+    border-radius: 3px;
+
+    background: transparent;
+}
+
+.month-cell.lived {
+    border-color: var(--accent);
+
+    background: var(--accent);
+}
+
+.month-cell.current {
+    outline:
+        1.5px solid
+        var(--text);
+
+    outline-offset: 1px;
+}
+
+.block-endpoint {
+    margin-top: 5px;
+
+    padding-right: 2px;
+
+    color: var(--hint);
+
+    font-size: 8px;
+
+    text-align: right;
+}
+
+/* Bottom */
+
+.footer-note {
+    margin: 18px 0 0;
+
+    color: var(--hint);
+
+    font-size: 12px;
+
+    text-align: center;
+}
+
+.error {
+    margin-top: 20px;
+
+    padding: 12px;
+
+    border-radius: 12px;
+
+    color: var(--text);
+}
+
+/*
+    Desktop:
+    all four blocks in one row.
+*/
+
+@media (min-width: 900px) {
+    .calendar-blocks {
+        grid-template-columns:
+            repeat(
+                4,
+                minmax(0, 1fr)
+            );
+    }
+}
+
+/*
+    Telegram / phone:
+    2 × 2.
+*/
+
+@media (max-width: 520px) {
+    .app {
+        padding-left: 8px;
+        padding-right: 8px;
+    }
+
+    .hero {
+        align-items: flex-start;
+
+        margin-bottom: 12px;
+    }
+
+    .legend {
+        font-size: 10px;
+    }
+
+    .stats {
+        margin-bottom: 12px;
+    }
+
+    .stats article {
+        padding: 7px;
+    }
+
+    .calendar-blocks {
+        grid-template-columns:
+            repeat(
+                2,
+                minmax(0, 1fr)
+            );
+
+        gap: 6px;
+    }
+
+    .life-block {
+        padding: 6px;
+
+        border-radius: 10px;
+    }
+
+    .block-title {
+        margin-bottom: 4px;
+
+        font-size: 10px;
+    }
+
+    .block-month-header,
+    .block-grid {
+        grid-template-columns:
+            14px
+            repeat(
+                12,
+                minmax(0, 1fr)
+            );
+
+        gap: 2px;
+    }
+
+    .block-month-header {
+        margin-bottom: 2px;
+
+        font-size: 6px;
+    }
+
+    .year-label,
+    .block-endpoint {
+        font-size: 6px;
+    }
+
+    .month-cell {
+        border-radius: 2px;
+    }
+}

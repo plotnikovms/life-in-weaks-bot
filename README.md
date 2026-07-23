@@ -1,0 +1,138 @@
+# Life Calendar Telegram Mini App
+
+C++ Telegram bot + static Telegram Mini App.
+
+The bot asks for a birth date, stores it in SQLite, and sends an inline
+`web_app` button. Telegram opens the Mini App inside the client.
+
+## Structure
+
+```text
+.
+├── bot.cpp
+├── Makefile
+├── users.db              # created automatically
+├── web/
+│   ├── index.html
+│   ├── style.css
+│   └── app.js
+└── .github/workflows/
+    └── pages.yml
+```
+
+## 1. Build the bot on Apple Silicon macOS
+
+Dependencies already used by this project:
+
+- tgbot-cpp installed under `/usr/local`
+- Boost / OpenSSL under Homebrew
+- SQLite
+
+Build:
+
+```bash
+make
+```
+
+Equivalent command:
+
+```bash
+clang++ bot.cpp \
+  -std=c++20 \
+  -stdlib=libc++ \
+  -I/usr/local/include \
+  -I/opt/homebrew/include \
+  -L/usr/local/lib \
+  -L/opt/homebrew/lib \
+  -lTgBot \
+  -lsqlite3 \
+  -lssl \
+  -lcrypto \
+  -pthread \
+  -o bot
+```
+
+## 2. Deploy the Mini App
+
+Push this repository to GitHub.
+
+In the repository:
+
+1. Open **Settings → Pages**.
+2. Set **Source** to **GitHub Actions**.
+3. Push to `main`.
+
+The included workflow deploys the `web/` directory.
+
+After deployment the URL will look similar to:
+
+```text
+https://<github-user>.github.io/<repository>/
+```
+
+Telegram Web Apps require an HTTPS URL.
+
+## 3. Run
+
+Never put the bot token in source code.
+
+```bash
+export BOT_TOKEN='123456:ABC...'
+export MINI_APP_URL='https://<github-user>.github.io/<repository>/'
+
+./bot
+```
+
+The trailing slash in `MINI_APP_URL` is fine.
+
+## 4. Telegram flow
+
+```text
+/start
+  ↓
+bot asks DD.MM.YYYY
+  ↓
+birthday is validated and stored in users.db
+  ↓
+bot sends "Open life calendar"
+  ↓
+Telegram opens the Mini App
+```
+
+For the current prototype, the bot appends the birthday to the Web App URL:
+
+```text
+?birthday=2006-08-22
+```
+
+This is sufficient because the birthday is only used to render a visualization.
+A user can edit this value manually, so it must not be treated as authenticated
+server-side identity data.
+
+For a production version, use `Telegram.WebApp.initData`, send it to a backend,
+validate the Telegram signature there, identify the user from the validated data,
+and then load the birthday from SQLite.
+
+## Mini App behavior
+
+The Mini App:
+
+- calls `Telegram.WebApp.ready()`;
+- expands the Telegram webview;
+- requests fullscreen when the client supports it;
+- uses Telegram theme CSS variables;
+- renders 80 × 12 months;
+- marks lived months with the Telegram accent color;
+- highlights the current month;
+- shows age, lived months, and months left to 80.
+
+## Telegram API notes
+
+The inline button uses `InlineKeyboardButton.webApp` and `WebAppInfo.url`.
+The URL must use HTTPS.
+
+The Mini App loads Telegram's official JS bridge:
+
+```html
+<script src="https://telegram.org/js/telegram-web-app.js?63"></script>
+```
