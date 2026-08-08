@@ -290,25 +290,24 @@ h1 {
 /*
     First column = year.
 
-    Then 12 columns =
-    Jan ... Dec.
+    Then 52 columns = weeks.
 */
 
-.block-month-header,
+.block-week-header,
 .block-grid {
     display: grid;
 
     grid-template-columns:
         22px
         repeat(
-            12,
+            52,
             minmax(0, 1fr)
         );
 
     gap: 4px;
 }
 
-.block-month-header {
+.block-week-header {
     margin-bottom: 4px;
 
     color: var(--hint);
@@ -334,7 +333,7 @@ h1 {
         tabular-nums;
 }
 
-.month-cell {
+.week-cell {
     width: 100%;
 
     aspect-ratio: 1;
@@ -348,13 +347,13 @@ h1 {
     background: transparent;
 }
 
-.month-cell.lived {
+.week-cell.lived {
     border-color: var(--accent);
 
     background: var(--accent);
 }
 
-.month-cell.current {
+.week-cell.current {
     outline:
         1.5px solid
         var(--text);
@@ -398,14 +397,14 @@ h1 {
 
 /*
     Desktop:
-    all four blocks in one row.
+    two blocks per row.
 */
 
 @media (min-width: 900px) {
     .calendar-blocks {
         grid-template-columns:
             repeat(
-                4,
+                2,
                 minmax(0, 1fr)
             );
     }
@@ -413,7 +412,7 @@ h1 {
 
 /*
     Telegram / phone:
-    2 × 2.
+    One block per row so all 52 weeks remain visible.
 */
 
 @media (max-width: 520px) {
@@ -441,11 +440,7 @@ h1 {
     }
 
     .calendar-blocks {
-        grid-template-columns:
-            repeat(
-                2,
-                minmax(0, 1fr)
-            );
+        grid-template-columns: minmax(0, 1fr);
 
         gap: 6px;
     }
@@ -462,19 +457,19 @@ h1 {
         font-size: 10px;
     }
 
-    .block-month-header,
+    .block-week-header,
     .block-grid {
         grid-template-columns:
             14px
             repeat(
-                12,
+            52,
                 minmax(0, 1fr)
             );
 
         gap: 2px;
     }
 
-    .block-month-header {
+    .block-week-header {
         margin-bottom: 2px;
 
         font-size: 6px;
@@ -485,7 +480,7 @@ h1 {
         font-size: 6px;
     }
 
-    .month-cell {
+    .week-cell {
         border-radius: 2px;
     }
 }

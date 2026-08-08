@@ -1,5 +1,7 @@
 CXX := clang++
 CXXFLAGS := -std=c++20 -stdlib=libc++ -Wall -Wextra -Wpedantic
+SOURCES := bot.cpp date_utils.cpp mini_app.cpp repository.cpp
+HEADERS := date_utils.hpp mini_app.hpp repository.hpp user.hpp
 
 INCLUDES := \
 	-I/usr/local/include \
@@ -20,8 +22,8 @@ LIBS := \
 
 all: bot
 
-bot: bot.cpp
-	$(CXX) bot.cpp $(CXXFLAGS) $(INCLUDES) $(LIB_DIRS) $(LIBS) -o bot
+bot: $(SOURCES) $(HEADERS)
+	$(CXX) $(SOURCES) $(CXXFLAGS) $(INCLUDES) $(LIB_DIRS) $(LIBS) -o bot
 
 run: bot
 	./bot

@@ -1,4 +1,39 @@
-bot
-users.db
-.DS_Store
+# Build outputs
+/bot
+*.o
+*.obj
+*.a
+*.so
+*.dylib
+*.dll
+*.d
+/build/
+/cmake-build-*/
+CMakeFiles/
+CMakeCache.txt
+compile_commands.json
+
+# Runtime data
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+*.log
+
+# Local configuration and secrets
 .env
+.env.*
+!.env.example
+
+# Editors and IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Operating system files
+.DS_Store
+Thumbs.db

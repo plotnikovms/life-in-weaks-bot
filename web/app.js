@@ -1,8 +1,9 @@
 (() => {
     const YEARS = 80;
-    const MONTHS_PER_YEAR = 12;
+    const WEEKS_PER_YEAR = 52;
     const YEARS_PER_BLOCK = 20;
-    const TOTAL_MONTHS = YEARS * MONTHS_PER_YEAR;
+    const TOTAL_WEEKS = YEARS * WEEKS_PER_YEAR;
+    const MILLISECONDS_PER_WEEK = 7 * 24 * 60 * 60 * 1000;
 
     const tg = window.Telegram?.WebApp;
 
@@ -66,6 +67,24 @@
         return Math.max(0, months);
     }
 
+    function wholeWeeksBetween(from, to) {
+        const fromUtc = Date.UTC(
+            from.getFullYear(),
+            from.getMonth(),
+            from.getDate()
+        );
+        const toUtc = Date.UTC(
+            to.getFullYear(),
+            to.getMonth(),
+            to.getDate()
+        );
+
+        return Math.max(
+            0,
+            Math.floor((toUtc - fromUtc) / MILLISECONDS_PER_WEEK)
+        );
+    }
+
     function formatAge(totalMonths) {
         const years =
             Math.floor(totalMonths / 12);
@@ -84,29 +103,25 @@
         error.textContent = text;
     }
 
-    function createMonthHeader() {
-        const names = [
-            "J", "F", "M", "A",
-            "M", "J", "J", "A",
-            "S", "O", "N", "D"
-        ];
-
+    function createWeekHeader() {
         const header =
             document.createElement("div");
 
         header.className =
-            "block-month-header";
+            "block-week-header";
 
         const empty =
             document.createElement("span");
 
         header.appendChild(empty);
 
-        for (const name of names) {
+        for (let week = 1; week <= WEEKS_PER_YEAR; ++week) {
             const item =
                 document.createElement("span");
 
-            item.textContent = name;
+            if (week === 1 || week % 5 === 0) {
+                item.textContent = String(week);
+            }
 
             header.appendChild(item);
         }
@@ -116,7 +131,7 @@
 
     function createBlock(
         firstYear,
-        livedMonths
+        livedWeeks
     ) {
         const block =
             document.createElement("section");
@@ -134,7 +149,7 @@
         block.appendChild(title);
 
         block.appendChild(
-            createMonthHeader()
+            createWeekHeader()
         );
 
         const grid =
@@ -159,23 +174,23 @@
             grid.appendChild(label);
 
             for (
-                let month = 0;
-                month < MONTHS_PER_YEAR;
-                ++month
+                let week = 0;
+                week < WEEKS_PER_YEAR;
+                ++week
             ) {
-                const absoluteMonth =
-                    year * MONTHS_PER_YEAR +
-                    month;
+                const absoluteWeek =
+                    year * WEEKS_PER_YEAR +
+                    week;
 
                 const cell =
                     document.createElement("div");
 
                 cell.className =
-                    "month-cell";
+                    "week-cell";
 
                 if (
-                    absoluteMonth <
-                    livedMonths
+                    absoluteWeek <
+                    livedWeeks
                 ) {
                     cell.classList.add(
                         "lived"
@@ -183,10 +198,10 @@
                 }
 
                 if (
-                    absoluteMonth ===
-                        livedMonths &&
-                    livedMonths <
-                        TOTAL_MONTHS
+                    absoluteWeek ===
+                        livedWeeks &&
+                    livedWeeks <
+                        TOTAL_WEEKS
                 ) {
                     cell.classList.add(
                         "current"
@@ -194,7 +209,7 @@
                 }
 
                 cell.title =
-                    `Age ${year}, month ${month + 1}`;
+                    `Age ${year}, week ${week + 1}`;
 
                 grid.appendChild(cell);
             }
@@ -235,19 +250,18 @@
     const now = new Date();
 
     const livedMonths =
+        wholeMonthsBetween(birthday, now);
+
+    const livedWeeks =
         Math.min(
-            wholeMonthsBetween(
-                birthday,
-                now
-            ),
-            TOTAL_MONTHS
+            wholeWeeksBetween(birthday, now),
+            TOTAL_WEEKS
         );
 
-    const leftMonths =
+    const leftWeeks =
         Math.max(
             0,
-            TOTAL_MONTHS -
-                livedMonths
+            TOTAL_WEEKS - livedWeeks
         );
 
     document.getElementById(
@@ -258,12 +272,12 @@
     document.getElementById(
         "lived-count"
     ).textContent =
-        `${livedMonths} mo`;
+        `${livedWeeks} wk`;
 
     document.getElementById(
         "left-count"
     ).textContent =
-        `${leftMonths} mo`;
+        `${leftWeeks} wk`;
 
     const calendar =
         document.getElementById(
@@ -278,7 +292,7 @@
         calendar.appendChild(
             createBlock(
                 firstYear,
-                livedMonths
+                livedWeeks
             )
         );
     }

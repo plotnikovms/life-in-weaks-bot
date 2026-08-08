@@ -9,7 +9,11 @@ The bot asks for a birth date, stores it in SQLite, and sends an inline
 
 ```text
 .
-├── bot.cpp
+├── bot.cpp               # entry point and Telegram handlers
+├── date_utils.cpp/.hpp   # birth date parsing and formatting
+├── mini_app.cpp/.hpp     # Mini App button and message
+├── repository.cpp/.hpp   # SQLite persistence
+├── user.hpp              # domain model
 ├── Makefile
 ├── users.db              # created automatically
 ├── web/
@@ -37,7 +41,7 @@ make
 Equivalent command:
 
 ```bash
-clang++ bot.cpp \
+clang++ bot.cpp date_utils.cpp mini_app.cpp repository.cpp \
   -std=c++20 \
   -stdlib=libc++ \
   -I/usr/local/include \
@@ -121,10 +125,10 @@ The Mini App:
 - expands the Telegram webview;
 - requests fullscreen when the client supports it;
 - uses Telegram theme CSS variables;
-- renders 80 × 12 months;
-- marks lived months with the Telegram accent color;
-- highlights the current month;
-- shows age, lived months, and months left to 80.
+- renders 80 × 52 weeks;
+- marks lived weeks with the Telegram accent color;
+- highlights the current week;
+- shows age, lived weeks, and weeks left to 80.
 
 ## Telegram API notes
 
