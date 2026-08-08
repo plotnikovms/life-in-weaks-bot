@@ -43,7 +43,8 @@ make
 Equivalent command:
 
 ```bash
-clang++ bot.cpp date_utils.cpp mini_app.cpp repository.cpp \
+clang++ bot.cpp config.cpp date_utils.cpp message_tone.cpp mini_app.cpp \
+  repository.cpp weekly_notifier.cpp \
   -std=c++20 \
   -stdlib=libc++ \
   -I/usr/local/include \
@@ -80,11 +81,20 @@ Telegram Web Apps require an HTTPS URL.
 
 ## 3. Run
 
-Never put the bot token in source code.
+Copy the local configuration template and fill in the values:
 
 ```bash
-export BOT_TOKEN='123456:ABC...'
-export MINI_APP_URL='https://<github-user>.github.io/<repository>/'
+cp .env.example .env
+```
+
+```dotenv
+BOT_TOKEN=123456:ABC...
+MINI_APP_URL=https://<github-user>.github.io/<repository>/
+```
+
+Then start the bot:
+
+```bash
 
 ./bot
 ```
@@ -114,6 +124,9 @@ Mini App visualization.
 Use `/tone` to choose calm, motivational, or humorous weekly reminders. Use
 `/delete_me` to permanently delete the saved birthday and notification settings
 after confirming the action with an inline button.
+
+Use `/help` to see all available commands. The same commands are published to
+Telegram and appear in the bot's `/` command menu.
 
 For the current prototype, the bot appends the birthday to the Web App URL:
 

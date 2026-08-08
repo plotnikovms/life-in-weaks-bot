@@ -11,7 +11,14 @@
         tg.ready();
         tg.expand();
 
-        if (typeof tg.requestFullscreen === "function") {
+        const isMobileTelegram =
+            tg.platform === "android" ||
+            tg.platform === "ios";
+
+        if (
+            isMobileTelegram &&
+            typeof tg.requestFullscreen === "function"
+        ) {
             try {
                 tg.requestFullscreen();
             } catch (_) {
@@ -67,22 +74,42 @@
         return Math.max(0, months);
     }
 
-    function wholeWeeksBetween(from, to) {
+    function birthdayInYear(birthday, year) {
+        const lastDayOfMonth = new Date(
+            year,
+            birthday.getMonth() + 1,
+            0
+        ).getDate();
+
+        return new Date(
+            year,
+            birthday.getMonth(),
+            Math.min(birthday.getDate(), lastDayOfMonth)
+        );
+    }
+
+    function calendarWeeksBetween(from, to, totalMonths) {
+        const fullYears = Math.floor(totalMonths / 12);
+        const lastBirthday = birthdayInYear(
+            from,
+            from.getFullYear() + fullYears
+        );
         const fromUtc = Date.UTC(
-            from.getFullYear(),
-            from.getMonth(),
-            from.getDate()
+            lastBirthday.getFullYear(),
+            lastBirthday.getMonth(),
+            lastBirthday.getDate()
         );
         const toUtc = Date.UTC(
             to.getFullYear(),
             to.getMonth(),
             to.getDate()
         );
-
-        return Math.max(
-            0,
+        const weeksSinceBirthday = Math.min(
+            WEEKS_PER_YEAR,
             Math.floor((toUtc - fromUtc) / MILLISECONDS_PER_WEEK)
         );
+
+        return fullYears * WEEKS_PER_YEAR + weeksSinceBirthday;
     }
 
     function formatAge(totalMonths) {
@@ -254,7 +281,7 @@
 
     const livedWeeks =
         Math.min(
-            wholeWeeksBetween(birthday, now),
+            calendarWeeksBetween(birthday, now, livedMonths),
             TOTAL_WEEKS
         );
 

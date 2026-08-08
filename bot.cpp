@@ -1,3 +1,4 @@
+#include "config.hpp"
 #include "date_utils.hpp"
 #include "mini_app.hpp"
 #include "repository.hpp"
@@ -9,7 +10,6 @@
 #include <algorithm>
 #include <chrono>
 #include <cstdint>
-#include <cstdlib>
 #include <exception>
 #include <iostream>
 #include <memory>
@@ -18,6 +18,34 @@
 #include <unordered_set>
 
 namespace {
+
+constexpr std::string_view kHelpText =
+    "Доступные команды:\n\n"
+    "/start — открыть календарь или начать регистрацию\n"
+    "/help — показать список команд\n"
+    "/change_birthday — изменить дату рождения\n"
+    "/tone — выбрать тон еженедельных сообщений\n"
+    "/delete_me — удалить все свои данные";
+
+TgBot::BotCommand::Ptr MakeBotCommand(
+    const std::string& command,
+    const std::string& description
+) {
+    auto bot_command = std::make_shared<TgBot::BotCommand>();
+    bot_command->command = command;
+    bot_command->description = description;
+    return bot_command;
+}
+
+void PublishBotCommands(TgBot::Bot& bot) {
+    bot.getApi().setMyCommands({
+        MakeBotCommand("start", "Открыть календарь"),
+        MakeBotCommand("help", "Показать список команд"),
+        MakeBotCommand("change_birthday", "Изменить дату рождения"),
+        MakeBotCommand("tone", "Выбрать тон сообщений"),
+        MakeBotCommand("delete_me", "Удалить мои данные")
+    });
+}
 
 TgBot::InlineKeyboardButton::Ptr MakeCallbackButton(
     const std::string& text,
@@ -132,6 +160,16 @@ void RegisterHandlers(
                 "Привет! Я превращаю жизнь в наглядный календарь: "
                 "один квадрат — одна неделя.\n\n"
                 "Отправь дату рождения в формате ДД.ММ.ГГГГ."
+            );
+        }
+    );
+
+    bot.getEvents().onCommand(
+        "help",
+        [&bot](TgBot::Message::Ptr message) {
+            bot.getApi().sendMessage(
+                message->chat->id,
+                std::string{kHelpText}
             );
         }
     );
@@ -361,22 +399,13 @@ void RegisterHandlers(
 }  // namespace
 
 int main() {
-    const char* token = std::getenv("BOT_TOKEN");
-    const char* mini_app_url = std::getenv("MINI_APP_URL");
-    if (token == nullptr || *token == '\0') {
-        std::cerr << "BOT_TOKEN is not set\n";
-        return 1;
-    }
-    if (mini_app_url == nullptr || *mini_app_url == '\0') {
-        std::cerr << "MINI_APP_URL is not set\n";
-        return 1;
-    }
-
     try {
+        const Config config = LoadConfig(".env");
         Repository repository("users.db");
-        TgBot::Bot bot(token);
-        RegisterHandlers(bot, repository, mini_app_url);
-        WeeklyNotifier notifier(bot, repository, mini_app_url);
+        TgBot::Bot bot(config.bot_token);
+        RegisterHandlers(bot, repository, config.mini_app_url);
+        PublishBotCommands(bot);
+        WeeklyNotifier notifier(bot, repository, config.mini_app_url);
 
         std::cout << "Bot started: @" << bot.getApi().getMe()->username << '\n';
         TgBot::TgLongPoll long_poll(bot);

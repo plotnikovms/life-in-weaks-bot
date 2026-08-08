@@ -1,5 +1,6 @@
 #include "date_utils.hpp"
 
+#include <algorithm>
 #include <chrono>
 #include <iomanip>
 #include <regex>
@@ -48,5 +49,45 @@ std::int64_t WholeWeeksBetween(
         return 0;
     }
 
-    return (to - from).count() / 7;
+    const std::chrono::year_month_day birthday{from};
+    const std::chrono::year_month_day current{to};
+    int full_years = int(current.year()) - int(birthday.year());
+
+    auto anniversary = std::chrono::year_month_day{
+        current.year(),
+        birthday.month(),
+        birthday.day()
+    };
+    if (!anniversary.ok()) {
+        anniversary = std::chrono::year_month_day{
+            std::chrono::year_month_day_last{
+                current.year(),
+                std::chrono::month_day_last{birthday.month()}
+            }
+        };
+    }
+    if (current < anniversary) {
+        --full_years;
+        const auto anniversary_year = current.year() - std::chrono::years{1};
+        anniversary = std::chrono::year_month_day{
+            anniversary_year,
+            birthday.month(),
+            birthday.day()
+        };
+        if (!anniversary.ok()) {
+            anniversary = std::chrono::year_month_day{
+                std::chrono::year_month_day_last{
+                    anniversary_year,
+                    std::chrono::month_day_last{birthday.month()}
+                }
+            };
+        }
+    }
+
+    const auto weeks_since_birthday = std::min<std::int64_t>(
+        52,
+        (to - std::chrono::sys_days{anniversary}).count() / 7
+    );
+    return static_cast<std::int64_t>(full_years) * 52 +
+        weeks_since_birthday;
 }

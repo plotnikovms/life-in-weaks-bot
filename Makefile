@@ -1,7 +1,7 @@
 CXX := clang++
 CXXFLAGS := -std=c++20 -stdlib=libc++ -Wall -Wextra -Wpedantic
-SOURCES := bot.cpp date_utils.cpp message_tone.cpp mini_app.cpp repository.cpp weekly_notifier.cpp
-HEADERS := date_utils.hpp message_tone.hpp mini_app.hpp repository.hpp user.hpp weekly_notifier.hpp
+SOURCES := bot.cpp config.cpp date_utils.cpp message_tone.cpp mini_app.cpp repository.cpp weekly_notifier.cpp
+HEADERS := config.hpp date_utils.hpp message_tone.hpp mini_app.hpp repository.hpp user.hpp weekly_notifier.hpp
 
 INCLUDES := \
 	-I/usr/local/include \
