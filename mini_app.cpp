@@ -15,7 +15,7 @@ TgBot::InlineKeyboardMarkup::Ptr MakeMiniAppKeyboard(
     web_app->url = mini_app_url + "?birthday=" + DateToIso(birthday);
 
     auto button = std::make_shared<TgBot::InlineKeyboardButton>();
-    button->text = "Open life calendar";
+    button->text = "Открыть календарь жизни";
     button->webApp = web_app;
 
     auto keyboard = std::make_shared<TgBot::InlineKeyboardMarkup>();
@@ -29,11 +29,12 @@ void SendMiniApp(
     TgBot::Bot& bot,
     std::int64_t chat_id,
     const std::string& mini_app_url,
-    std::chrono::sys_days birthday
+    std::chrono::sys_days birthday,
+    const std::string& message
 ) {
     bot.getApi().sendMessage(
         chat_id,
-        "Your life calendar is ready.",
+        message,
         nullptr,
         nullptr,
         MakeMiniAppKeyboard(mini_app_url, birthday)

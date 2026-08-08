@@ -39,3 +39,14 @@ std::string DateToIso(std::chrono::sys_days date) {
            << std::setw(2) << unsigned(ymd.day());
     return output.str();
 }
+
+std::int64_t WholeWeeksBetween(
+    std::chrono::sys_days from,
+    std::chrono::sys_days to
+) {
+    if (to <= from) {
+        return 0;
+    }
+
+    return (to - from).count() / 7;
+}

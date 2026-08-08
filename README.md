@@ -12,8 +12,10 @@ The bot asks for a birth date, stores it in SQLite, and sends an inline
 ├── bot.cpp               # entry point and Telegram handlers
 ├── date_utils.cpp/.hpp   # birth date parsing and formatting
 ├── mini_app.cpp/.hpp     # Mini App button and message
+├── message_tone.cpp/.hpp # notification tone settings
 ├── repository.cpp/.hpp   # SQLite persistence
 ├── user.hpp              # domain model
+├── weekly_notifier.*     # weekly reminders
 ├── Makefile
 ├── users.db              # created automatically
 ├── web/
@@ -101,7 +103,17 @@ birthday is validated and stored in users.db
 bot sends "Open life calendar"
   ↓
 Telegram opens the Mini App
+  ↓
+bot sends one reminder whenever another full week has passed
 ```
+
+Use `/change_birthday` to replace a saved birth date. The bot validates the new
+date, updates the weekly reminder state, and immediately sends the refreshed
+Mini App visualization.
+
+Use `/tone` to choose calm, motivational, or humorous weekly reminders. Use
+`/delete_me` to permanently delete the saved birthday and notification settings
+after confirming the action with an inline button.
 
 For the current prototype, the bot appends the birthday to the Web App URL:
 
@@ -129,6 +141,13 @@ The Mini App:
 - marks lived weeks with the Telegram accent color;
 - highlights the current week;
 - shows age, lived weeks, and weeks left to 80.
+
+## Weekly reminders
+
+The bot checks for completed seven-day periods every five minutes while it is
+running. The last notified week is stored in SQLite, so restarts do not produce
+duplicate messages. When an older database is migrated, existing users are
+initialized silently and receive their first reminder when the next week ends.
 
 ## Telegram API notes
 

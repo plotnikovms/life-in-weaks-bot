@@ -354,11 +354,11 @@ h1 {
 }
 
 .week-cell.current {
-    outline:
-        1.5px solid
-        var(--text);
+    border-color: transparent;
 
-    outline-offset: 1px;
+    box-shadow:
+        inset 0 0 0 1px
+        var(--text);
 }
 
 .block-endpoint {
