@@ -41,6 +41,30 @@ std::string DateToIso(std::chrono::sys_days date) {
     return output.str();
 }
 
+bool IsOlderThan(
+    std::chrono::sys_days birthday,
+    std::chrono::sys_days today,
+    int years
+) {
+    const std::chrono::year_month_day current{today};
+    const auto threshold_year = current.year() - std::chrono::years{years};
+    auto threshold = std::chrono::year_month_day{
+        threshold_year,
+        current.month(),
+        current.day()
+    };
+    if (!threshold.ok()) {
+        threshold = std::chrono::year_month_day{
+            std::chrono::year_month_day_last{
+                threshold_year,
+                std::chrono::month_day_last{current.month()}
+            }
+        };
+    }
+
+    return birthday < std::chrono::sys_days{threshold};
+}
+
 std::int64_t WholeWeeksBetween(
     std::chrono::sys_days from,
     std::chrono::sys_days to

@@ -23,6 +23,7 @@ constexpr std::string_view kHelpText =
     "Доступные команды:\n\n"
     "/start — открыть календарь или начать регистрацию\n"
     "/help — показать список команд\n"
+    "/test_notification — показать следующее уведомление\n"
     "/change_birthday — изменить дату рождения\n"
     "/tone — выбрать тон еженедельных сообщений\n"
     "/delete_me — удалить все свои данные";
@@ -41,6 +42,7 @@ void PublishBotCommands(TgBot::Bot& bot) {
     bot.getApi().setMyCommands({
         MakeBotCommand("start", "Открыть календарь"),
         MakeBotCommand("help", "Показать список команд"),
+        MakeBotCommand("test_notification", "Проверить уведомление"),
         MakeBotCommand("change_birthday", "Изменить дату рождения"),
         MakeBotCommand("tone", "Выбрать тон сообщений"),
         MakeBotCommand("delete_me", "Удалить мои данные")
@@ -171,6 +173,29 @@ void RegisterHandlers(
             bot.getApi().sendMessage(
                 message->chat->id,
                 std::string{kHelpText}
+            );
+        }
+    );
+
+    bot.getEvents().onCommand(
+        "test_notification",
+        [&bot, &repository, mini_app_url](TgBot::Message::Ptr message) {
+            const auto user = repository.GetUser(message->chat->id);
+            if (!user) {
+                bot.getApi().sendMessage(
+                    message->chat->id,
+                    "Сначала отправь дату рождения в формате ДД.ММ.ГГГГ."
+                );
+                return;
+            }
+
+            SendMiniApp(
+                bot,
+                message->chat->id,
+                mini_app_url,
+                user->birthday,
+                "Так будет выглядеть следующее уведомление:\n\n" +
+                    PreviewWeeklyMessage(user->message_tone)
             );
         }
     );
@@ -347,6 +372,15 @@ void RegisterHandlers(
             const auto today = std::chrono::floor<std::chrono::days>(
                 std::chrono::system_clock::now()
             );
+            if (IsOlderThan(*birthday, today, 80)) {
+                bot.getApi().sendMessage(
+                    user_id,
+                    "Бот не ожидал встретить здесь такого динозавра! "
+                    "Пришли другую дату — не старше 80 лет."
+                );
+                return;
+            }
+
             const std::int64_t lived_weeks = WholeWeeksBetween(
                 *birthday,
                 today

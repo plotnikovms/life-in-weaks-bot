@@ -11,12 +11,14 @@
 #include <cstdint>
 #include <exception>
 #include <iostream>
+#include <random>
 #include <string>
 #include <utility>
 
 namespace {
 
 constexpr auto kCheckInterval = std::chrono::minutes{5};
+constexpr auto kNotificationHourUtc = std::chrono::hours{6};
 
 constexpr std::array<const char*, 6> kCalmMessages{
     "Прошла ещё одна неделя — загляни в свой календарь жизни.",
@@ -46,34 +48,38 @@ constexpr std::array<const char*, 6> kHumorMessages{
 };
 
 template <std::size_t Size>
-std::string SelectFrom(
-    const std::array<const char*, Size>& messages,
-    std::int64_t user_id,
-    std::int64_t week
-) {
-    const auto index = static_cast<std::size_t>(
-        (static_cast<std::uint64_t>(user_id) +
-         static_cast<std::uint64_t>(week)) % messages.size()
+std::string SelectRandom(const std::array<const char*, Size>& messages) {
+    static std::mt19937 generator{std::random_device{}()};
+    std::uniform_int_distribution<std::size_t> distribution(
+        0,
+        messages.size() - 1
     );
-    return messages[index];
-}
-
-std::string SelectMessage(
-    MessageTone tone,
-    std::int64_t user_id,
-    std::int64_t week
-) {
-    switch (tone) {
-        case MessageTone::Calm:
-            return SelectFrom(kCalmMessages, user_id, week);
-        case MessageTone::Motivational:
-            return SelectFrom(kMotivationalMessages, user_id, week);
-        case MessageTone::Humor:
-            return SelectFrom(kHumorMessages, user_id, week);
-    }
+    return messages[distribution(generator)];
 }
 
 }  // namespace
+
+std::string SelectRandomWeeklyMessage(MessageTone tone) {
+    switch (tone) {
+        case MessageTone::Calm:
+            return SelectRandom(kCalmMessages);
+        case MessageTone::Motivational:
+            return SelectRandom(kMotivationalMessages);
+        case MessageTone::Humor:
+            return SelectRandom(kHumorMessages);
+    }
+}
+
+std::string PreviewWeeklyMessage(MessageTone tone) {
+    switch (tone) {
+        case MessageTone::Calm:
+            return "Прошла ещё одна неделя. Вот твой обновлённый календарь жизни.";
+        case MessageTone::Motivational:
+            return "Ещё одна неделя позади — продолжай двигаться вперёд!";
+        case MessageTone::Humor:
+            return "Ты стал старше ещё на неделю. Пока полёт нормальный!";
+    }
+}
 
 WeeklyNotifier::WeeklyNotifier(
     TgBot::Bot& bot,
@@ -96,9 +102,11 @@ void WeeklyNotifier::RunIfDue() {
 }
 
 void WeeklyNotifier::NotifyUsers() {
-    const auto today = std::chrono::floor<std::chrono::days>(
-        std::chrono::system_clock::now()
-    );
+    const auto now = std::chrono::system_clock::now();
+    const auto today = std::chrono::floor<std::chrono::days>(now);
+    if (now - today < kNotificationHourUtc) {
+        return;
+    }
 
     for (const auto& user : repository_.GetUsers()) {
         const std::int64_t current_week = WholeWeeksBetween(
@@ -120,7 +128,7 @@ void WeeklyNotifier::NotifyUsers() {
                 user.user_id,
                 mini_app_url_,
                 user.birthday,
-                SelectMessage(user.message_tone, user.user_id, current_week)
+                SelectRandomWeeklyMessage(user.message_tone)
             );
             repository_.SetLastNotifiedWeek(user.user_id, current_week);
         } catch (const std::exception& exception) {

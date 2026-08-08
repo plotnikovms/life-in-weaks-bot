@@ -3,11 +3,16 @@
 #include <chrono>
 #include <string>
 
+#include "message_tone.hpp"
+
 namespace TgBot {
 class Bot;
 }
 
 class Repository;
+
+std::string SelectRandomWeeklyMessage(MessageTone tone);
+std::string PreviewWeeklyMessage(MessageTone tone);
 
 class WeeklyNotifier {
   public:
