@@ -11,16 +11,12 @@
         tg.ready();
         tg.expand();
 
-        const isMobileTelegram =
-            tg.platform === "android" ||
-            tg.platform === "ios";
-
         if (
-            isMobileTelegram &&
-            typeof tg.requestFullscreen === "function"
+            tg.isFullscreen &&
+            typeof tg.exitFullscreen === "function"
         ) {
             try {
-                tg.requestFullscreen();
+                tg.exitFullscreen();
             } catch (_) {
             }
         }
