@@ -113,16 +113,19 @@ void WeeklyNotifier::NotifyUsers() {
     }
 
     for (const auto& user : repository_.GetUsers()) {
-        const std::int64_t current_week = WholeWeeksBetween(
+        const std::int64_t current_week = ElapsedWeeksBetween(
             user.birthday,
             today
         );
 
-        if (!user.last_notified_week) {
-            repository_.SetLastNotifiedWeek(user.user_id, current_week);
+        if (!user.last_notified_elapsed_week) {
+            repository_.SetLastNotifiedElapsedWeek(user.user_id, current_week);
             continue;
         }
-        if (current_week == 0 || current_week <= *user.last_notified_week) {
+        if (
+            current_week == 0 ||
+            current_week <= *user.last_notified_elapsed_week
+        ) {
             continue;
         }
 
@@ -136,7 +139,7 @@ void WeeklyNotifier::NotifyUsers() {
                 bot_username_,
                 SelectRandomWeeklyMessage(user.message_tone)
             );
-            repository_.SetLastNotifiedWeek(user.user_id, current_week);
+            repository_.SetLastNotifiedElapsedWeek(user.user_id, current_week);
         } catch (const std::exception& exception) {
             std::cerr
                 << "Weekly notification failed for user "

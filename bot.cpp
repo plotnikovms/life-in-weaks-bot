@@ -469,9 +469,18 @@ void RegisterHandlers(
                 *birthday,
                 today
             );
+            const std::int64_t elapsed_weeks = ElapsedWeeksBetween(
+                *birthday,
+                today
+            );
 
             if (existing_user) {
-                if (!repository.UpdateBirthday(user_id, *birthday, lived_weeks)) {
+                if (!repository.UpdateBirthday(
+                        user_id,
+                        *birthday,
+                        lived_weeks,
+                        elapsed_weeks
+                    )) {
                     bot.getApi().sendMessage(
                         user_id,
                         "Не удалось изменить дату рождения. Попробуй ещё раз."
@@ -497,6 +506,7 @@ void RegisterHandlers(
                 .user_id = user_id,
                 .birthday = *birthday,
                 .last_notified_week = lived_weeks,
+                .last_notified_elapsed_week = elapsed_weeks,
                 .referred_by = pending_referrers->contains(user_id)
                     ? std::optional<std::int64_t>{pending_referrers->at(user_id)}
                     : std::nullopt,

@@ -22,7 +22,7 @@ LIBS := \
 	-lcrypto \
 	-pthread
 
-.PHONY: all run clean
+.PHONY: all run test clean
 
 all: bot
 
@@ -32,5 +32,11 @@ bot: $(SOURCES) $(HEADERS)
 run: bot
 	./bot
 
+test: date_utils_test
+	./date_utils_test
+
+date_utils_test: date_utils_test.cpp date_utils.cpp date_utils.hpp
+	$(CXX) date_utils_test.cpp date_utils.cpp $(CXXFLAGS) -o date_utils_test
+
 clean:
-	rm -f bot
+	rm -f bot date_utils_test

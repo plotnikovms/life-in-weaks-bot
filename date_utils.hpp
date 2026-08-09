@@ -16,3 +16,7 @@ std::int64_t WholeWeeksBetween(
     std::chrono::sys_days from,
     std::chrono::sys_days to
 );
+std::int64_t ElapsedWeeksBetween(
+    std::chrono::sys_days from,
+    std::chrono::sys_days to
+);

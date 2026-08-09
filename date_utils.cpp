@@ -115,3 +115,14 @@ std::int64_t WholeWeeksBetween(
     return static_cast<std::int64_t>(full_years) * 52 +
         weeks_since_birthday;
 }
+
+std::int64_t ElapsedWeeksBetween(
+    std::chrono::sys_days from,
+    std::chrono::sys_days to
+) {
+    if (to <= from) {
+        return 0;
+    }
+
+    return (to - from).count() / 7;
+}

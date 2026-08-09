@@ -85,6 +85,7 @@ User ReadUser(sqlite3_stmt* statement) {
             std::chrono::days{sqlite3_column_int64(statement, 1)}
         },
         .last_notified_week = last_notified_week,
+        .last_notified_elapsed_week = read_optional_integer(10),
         .message_tone = tone,
         .referred_by = read_optional_integer(4),
         .username = read_text(5),
@@ -108,7 +109,8 @@ Repository::Repository(const char* db_name) {
                 "last_notified_week integer, "
                 "message_tone text not null default 'calm', "
                 "referred_by integer, username text, first_name text, "
-                "last_name text, created_at integer, last_seen_at integer)",
+                "last_name text, created_at integer, last_seen_at integer, "
+                "last_notified_elapsed_week integer)",
                 nullptr,
                 nullptr,
                 nullptr
@@ -127,6 +129,20 @@ Repository::Repository(const char* db_name) {
                 ),
                 db_,
                 "add last_notified_week column failed"
+            );
+        }
+        if (!HasColumn(db_, "users", "last_notified_elapsed_week")) {
+            CheckSqlite(
+                sqlite3_exec(
+                    db_,
+                    "alter table users add column "
+                    "last_notified_elapsed_week integer",
+                    nullptr,
+                    nullptr,
+                    nullptr
+                ),
+                db_,
+                "add elapsed notification week column failed"
             );
         }
         if (!HasColumn(db_, "users", "message_tone")) {
@@ -178,7 +194,8 @@ Repository::Repository(const char* db_name) {
                 "insert into users "
                 "(user_id, birthday, last_notified_week, message_tone, "
                 "referred_by, username, first_name, last_name, created_at, "
-                "last_seen_at) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "last_seen_at, last_notified_elapsed_week) "
+                "values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 -1,
                 &stmt_add_,
                 nullptr
@@ -191,7 +208,7 @@ Repository::Repository(const char* db_name) {
                 db_,
                 "select user_id, birthday, last_notified_week, message_tone, "
                 "referred_by, username, first_name, last_name, created_at, "
-                "last_seen_at "
+                "last_seen_at, last_notified_elapsed_week "
                 "from users where user_id = ?",
                 -1,
                 &stmt_get_,
@@ -205,7 +222,7 @@ Repository::Repository(const char* db_name) {
                 db_,
                 "select user_id, birthday, last_notified_week, message_tone, "
                 "referred_by, username, first_name, last_name, created_at, "
-                "last_seen_at "
+                "last_seen_at, last_notified_elapsed_week "
                 "from users",
                 -1,
                 &stmt_get_all_,
@@ -217,7 +234,8 @@ Repository::Repository(const char* db_name) {
         CheckSqlite(
             sqlite3_prepare_v2(
                 db_,
-                "update users set birthday = ?, last_notified_week = ? "
+                "update users set birthday = ?, last_notified_week = ?, "
+                "last_notified_elapsed_week = ? "
                 "where user_id = ?",
                 -1,
                 &stmt_update_birthday_,
@@ -251,13 +269,14 @@ Repository::Repository(const char* db_name) {
         CheckSqlite(
             sqlite3_prepare_v2(
                 db_,
-                "update users set last_notified_week = ? where user_id = ?",
+                "update users set last_notified_elapsed_week = ? "
+                "where user_id = ?",
                 -1,
-                &stmt_set_last_notified_week_,
+                &stmt_set_last_notified_elapsed_week_,
                 nullptr
             ),
             db_,
-            "prepare SetLastNotifiedWeek failed"
+            "prepare SetLastNotifiedElapsedWeek failed"
         );
         CheckSqlite(
             sqlite3_prepare_v2(
@@ -343,6 +362,15 @@ bool Repository::AddUser(const User& user) const noexcept {
             : sqlite3_bind_null(stmt_add_, 10);
     }
     if (result == SQLITE_OK) {
+        result = user.last_notified_elapsed_week
+            ? sqlite3_bind_int64(
+                stmt_add_,
+                11,
+                *user.last_notified_elapsed_week
+            )
+            : sqlite3_bind_null(stmt_add_, 11);
+    }
+    if (result == SQLITE_OK) {
         result = sqlite3_step(stmt_add_);
     }
 
@@ -380,7 +408,8 @@ std::optional<User> Repository::GetUser(std::int64_t user_id) const noexcept {
 bool Repository::UpdateBirthday(
     std::int64_t user_id,
     std::chrono::sys_days birthday,
-    std::int64_t last_notified_week
+    std::int64_t last_notified_week,
+    std::int64_t last_notified_elapsed_week
 ) const noexcept {
     int result = sqlite3_bind_int64(
         stmt_update_birthday_,
@@ -395,7 +424,14 @@ bool Repository::UpdateBirthday(
         );
     }
     if (result == SQLITE_OK) {
-        result = sqlite3_bind_int64(stmt_update_birthday_, 3, user_id);
+        result = sqlite3_bind_int64(
+            stmt_update_birthday_,
+            3,
+            last_notified_elapsed_week
+        );
+    }
+    if (result == SQLITE_OK) {
+        result = sqlite3_bind_int64(stmt_update_birthday_, 4, user_id);
     }
     if (result == SQLITE_OK) {
         result = sqlite3_step(stmt_update_birthday_);
@@ -479,37 +515,37 @@ std::vector<User> Repository::GetUsers() const {
     return users;
 }
 
-bool Repository::SetLastNotifiedWeek(
+bool Repository::SetLastNotifiedElapsedWeek(
     std::int64_t user_id,
     std::int64_t week
 ) const noexcept {
     int result = sqlite3_bind_int64(
-        stmt_set_last_notified_week_,
+        stmt_set_last_notified_elapsed_week_,
         1,
         week
     );
     if (result == SQLITE_OK) {
         result = sqlite3_bind_int64(
-            stmt_set_last_notified_week_,
+            stmt_set_last_notified_elapsed_week_,
             2,
             user_id
         );
     }
     if (result == SQLITE_OK) {
-        result = sqlite3_step(stmt_set_last_notified_week_);
+        result = sqlite3_step(stmt_set_last_notified_elapsed_week_);
     }
 
     if (result != SQLITE_DONE) {
         std::cerr
-            << "SetLastNotifiedWeek failed: "
+            << "SetLastNotifiedElapsedWeek failed: "
             << sqlite3_errmsg(db_)
             << '\n';
-        ResetStatement(stmt_set_last_notified_week_);
+        ResetStatement(stmt_set_last_notified_elapsed_week_);
         return false;
     }
 
     const bool updated = sqlite3_changes(db_) == 1;
-    ResetStatement(stmt_set_last_notified_week_);
+    ResetStatement(stmt_set_last_notified_elapsed_week_);
     return updated;
 }
 
@@ -556,7 +592,7 @@ void Repository::Close() noexcept {
     sqlite3_finalize(stmt_update_birthday_);
     sqlite3_finalize(stmt_update_tone_);
     sqlite3_finalize(stmt_delete_user_);
-    sqlite3_finalize(stmt_set_last_notified_week_);
+    sqlite3_finalize(stmt_set_last_notified_elapsed_week_);
     sqlite3_finalize(stmt_update_profile_);
     sqlite3_close(db_);
     stmt_add_ = nullptr;
@@ -565,7 +601,7 @@ void Repository::Close() noexcept {
     stmt_update_birthday_ = nullptr;
     stmt_update_tone_ = nullptr;
     stmt_delete_user_ = nullptr;
-    stmt_set_last_notified_week_ = nullptr;
+    stmt_set_last_notified_elapsed_week_ = nullptr;
     stmt_update_profile_ = nullptr;
     db_ = nullptr;
 }

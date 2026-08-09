@@ -22,7 +22,8 @@ class Repository {
     bool UpdateBirthday(
         std::int64_t user_id,
         std::chrono::sys_days birthday,
-        std::int64_t last_notified_week
+        std::int64_t last_notified_week,
+        std::int64_t last_notified_elapsed_week
     ) const noexcept;
     bool UpdateMessageTone(
         std::int64_t user_id,
@@ -30,7 +31,7 @@ class Repository {
     ) const noexcept;
     bool DeleteUser(std::int64_t user_id) const noexcept;
     std::vector<User> GetUsers() const;
-    bool SetLastNotifiedWeek(
+    bool SetLastNotifiedElapsedWeek(
         std::int64_t user_id,
         std::int64_t week
     ) const noexcept;
@@ -52,6 +53,6 @@ class Repository {
     sqlite3_stmt* stmt_update_birthday_ = nullptr;
     sqlite3_stmt* stmt_update_tone_ = nullptr;
     sqlite3_stmt* stmt_delete_user_ = nullptr;
-    sqlite3_stmt* stmt_set_last_notified_week_ = nullptr;
+    sqlite3_stmt* stmt_set_last_notified_elapsed_week_ = nullptr;
     sqlite3_stmt* stmt_update_profile_ = nullptr;
 };

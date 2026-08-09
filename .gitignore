@@ -1,5 +1,6 @@
 # Build outputs
 /bot
+/date_utils_test
 *.o
 *.obj
 *.a
