@@ -43,15 +43,18 @@ void SendMiniApp(
     std::chrono::sys_days birthday,
     std::int64_t share_storage_chat_id,
     const std::string& bot_username,
-    const std::string& message
+    const std::string& message,
+    bool prepare_share
 ) {
-    const auto share_message_id = PrepareShareMessage(
-        bot,
-        chat_id,
-        birthday,
-        share_storage_chat_id,
-        bot_username
-    );
+    const auto share_message_id = prepare_share
+        ? PrepareShareMessage(
+            bot,
+            chat_id,
+            birthday,
+            share_storage_chat_id,
+            bot_username
+        )
+        : std::nullopt;
     bot.getApi().sendMessage(
         chat_id,
         message,

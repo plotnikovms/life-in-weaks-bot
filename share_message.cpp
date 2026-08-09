@@ -17,6 +17,7 @@
 #include <sstream>
 #include <stdexcept>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 namespace {
@@ -26,6 +27,16 @@ constexpr int kWeeksPerYear = 52;
 constexpr int kTotalWeeks = kYears * kWeeksPerYear;
 constexpr int kImageWidth = 1080;
 constexpr int kImageHeight = 1920;
+
+struct ShareCacheEntry {
+    std::chrono::sys_days birthday;
+    std::int64_t lived_week;
+    std::string photo_file_id;
+    std::string prepared_message_id;
+    std::chrono::system_clock::time_point expires_at;
+};
+
+std::unordered_map<std::int64_t, ShareCacheEntry> share_cache;
 
 struct Color {
     std::uint8_t red;
@@ -424,11 +435,22 @@ std::optional<std::string> PrepareShareMessage(
     const std::string& bot_username
 ) {
     try {
-        const std::string photo_file_id = UploadCalendar(
-            bot,
-            storage_chat_id,
-            birthday
-        );
+        const auto now = std::chrono::system_clock::now();
+        const auto today = std::chrono::floor<std::chrono::days>(now);
+        const std::int64_t lived_week = WholeWeeksBetween(birthday, today);
+        auto cached = share_cache.find(user_id);
+        const bool same_calendar =
+            cached != share_cache.end() &&
+            cached->second.birthday == birthday &&
+            cached->second.lived_week == lived_week;
+        if (same_calendar &&
+            cached->second.expires_at > now + std::chrono::minutes{5}) {
+            return cached->second.prepared_message_id;
+        }
+
+        const std::string photo_file_id = same_calendar
+            ? cached->second.photo_file_id
+            : UploadCalendar(bot, storage_chat_id, birthday);
         const TgBot::Url url{
             "https://api.telegram.org/bot" + bot.getToken() +
             "/savePreparedInlineMessage"
@@ -457,7 +479,22 @@ std::optional<std::string> PrepareShareMessage(
             std::cerr << "savePreparedInlineMessage failed: " << response << '\n';
             return std::nullopt;
         }
-        return json.get<std::string>("result.id");
+        const std::string prepared_message_id =
+            json.get<std::string>("result.id");
+        const std::time_t expiration = json.get<std::time_t>(
+            "result.expiration_date"
+        );
+        share_cache.insert_or_assign(
+            user_id,
+            ShareCacheEntry{
+                .birthday = birthday,
+                .lived_week = lived_week,
+                .photo_file_id = photo_file_id,
+                .prepared_message_id = prepared_message_id,
+                .expires_at = std::chrono::system_clock::from_time_t(expiration)
+            }
+        );
+        return prepared_message_id;
     } catch (const std::exception& exception) {
         std::cerr
             << "Could not prepare share message: "

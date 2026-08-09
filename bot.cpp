@@ -238,7 +238,8 @@ void RegisterHandlers(
                 share_storage_chat_id,
                 bot_username,
                 "Так будет выглядеть следующее уведомление:\n\n" +
-                    PreviewWeeklyMessage(user->message_tone)
+                    PreviewWeeklyMessage(user->message_tone),
+                false
             );
         }
     );

@@ -13,5 +13,6 @@ void SendMiniApp(
     std::chrono::sys_days birthday,
     std::int64_t share_storage_chat_id,
     const std::string& bot_username,
-    const std::string& message
+    const std::string& message,
+    bool prepare_share = true
 );
