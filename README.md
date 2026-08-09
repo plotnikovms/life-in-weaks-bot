@@ -45,7 +45,7 @@ Equivalent command:
 
 ```bash
 clang++ bot.cpp config.cpp date_utils.cpp message_tone.cpp mini_app.cpp \
-  repository.cpp weekly_notifier.cpp \
+  repository.cpp share_message.cpp weekly_notifier.cpp \
   -std=c++20 \
   -stdlib=libc++ \
   -I/usr/local/include \
@@ -163,11 +163,17 @@ The Mini App:
 
 ## Sharing
 
-The **Поделиться своей жизнью** button offers three card styles: soft, hard,
-and minimal. The Mini App renders a 1080 × 1350 PNG locally; the birth date is
-not printed on the card or uploaded anywhere. On platforms supporting file
-sharing, the native share sheet opens with the image and text. Otherwise the
-PNG is downloaded and Telegram opens a chat picker with the referral link.
+The **Share my calendar** button uses Telegram's native `shareMessage` flow. It
+opens a Telegram chat picker and sends one prepared message containing the
+Life in Weeks image, the user's age in years and months, a referral link, and a
+button for creating a new calendar. It does not open the operating system's
+file-sharing dialog or require a share extension.
+
+Prepared messages are created through the Bot API method
+`savePreparedInlineMessage`. The static share image is hosted alongside the
+Mini App as `web/share-card.png`; its editable source is
+`web/share-card.svg`. Older Telegram clients fall back to sharing the referral
+link without an image.
 
 Referral links use this format:
 

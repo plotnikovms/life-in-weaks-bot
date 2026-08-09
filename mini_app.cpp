@@ -1,6 +1,7 @@
 #include "mini_app.hpp"
 
 #include "date_utils.hpp"
+#include "share_message.hpp"
 
 #include <memory>
 #include <string>
@@ -11,7 +12,8 @@ TgBot::InlineKeyboardMarkup::Ptr MakeMiniAppKeyboard(
     const std::string& mini_app_url,
     std::chrono::sys_days birthday,
     std::int64_t user_id,
-    const std::string& bot_username
+    const std::string& bot_username,
+    const std::optional<std::string>& share_message_id
 ) {
     auto web_app = std::make_shared<TgBot::WebAppInfo>();
     const char separator = mini_app_url.find('?') == std::string::npos
@@ -19,6 +21,9 @@ TgBot::InlineKeyboardMarkup::Ptr MakeMiniAppKeyboard(
         : '&';
     web_app->url = mini_app_url + separator + "birthday=" + DateToIso(birthday) +
         "&user_id=" + std::to_string(user_id) + "&bot=" + bot_username;
+    if (share_message_id) {
+        web_app->url += "&share_id=" + *share_message_id;
+    }
 
     auto button = std::make_shared<TgBot::InlineKeyboardButton>();
     button->text = "Открыть календарь жизни";
@@ -39,11 +44,24 @@ void SendMiniApp(
     const std::string& bot_username,
     const std::string& message
 ) {
+    const auto share_message_id = PrepareShareMessage(
+        bot,
+        chat_id,
+        birthday,
+        mini_app_url,
+        bot_username
+    );
     bot.getApi().sendMessage(
         chat_id,
         message,
         nullptr,
         nullptr,
-        MakeMiniAppKeyboard(mini_app_url, birthday, chat_id, bot_username)
+        MakeMiniAppKeyboard(
+            mini_app_url,
+            birthday,
+            chat_id,
+            bot_username,
+            share_message_id
+        )
     );
 }

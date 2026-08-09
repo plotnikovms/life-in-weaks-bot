@@ -12,10 +12,10 @@
 
     <title>Life Calendar</title>
 
-    <link rel="stylesheet" href="style.css?v=10">
+    <link rel="stylesheet" href="style.css?v=11">
 
     <script src="https://telegram.org/js/telegram-web-app.js?63"></script>
-    <script src="app.js?v=8" defer></script>
+    <script src="app.js?v=9" defer></script>
 </head>
 
 <body>
@@ -67,41 +67,15 @@
 
         <section class="share-section">
             <button id="share-button" class="share-button" type="button">
-                Поделиться своей жизнью
+                Share my calendar
             </button>
-            <p class="share-hint">Дата рождения не попадёт на карточку</p>
+            <p id="share-status" class="share-hint" aria-live="polite">
+                Send it to any Telegram chat
+            </p>
         </section>
 
         <p id="error" class="error" hidden></p>
     </main>
 
-    <dialog id="share-dialog" class="share-dialog">
-        <form method="dialog" class="share-panel">
-            <div class="share-panel-header">
-                <div>
-                    <p class="eyebrow">SHARE</p>
-                    <h2>Выбери настроение</h2>
-                </div>
-                <button class="close-button" value="cancel" aria-label="Закрыть">×</button>
-            </div>
-
-            <div class="share-options">
-                <button type="button" data-share-style="soft">
-                    <span>Мягкий</span>
-                    <small>Вот как выглядит моя жизнь в месяцах.</small>
-                </button>
-                <button type="button" data-share-style="hard">
-                    <span>Жёсткий</span>
-                    <small id="hard-preview">Месяцы уже не вернуть.</small>
-                </button>
-                <button type="button" data-share-style="minimal">
-                    <span>Минималистичный</span>
-                    <small id="minimal-preview">— / 960</small>
-                </button>
-            </div>
-
-            <p id="share-status" class="share-status" aria-live="polite"></p>
-        </form>
-    </dialog>
 </body>
 </html>
