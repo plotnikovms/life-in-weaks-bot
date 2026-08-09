@@ -34,6 +34,13 @@ class Repository {
         std::int64_t user_id,
         std::int64_t week
     ) const noexcept;
+    bool UpdateProfile(
+        std::int64_t user_id,
+        const std::string& username,
+        const std::string& first_name,
+        const std::string& last_name,
+        std::int64_t last_seen_at
+    ) const noexcept;
 
   private:
     void Close() noexcept;
@@ -46,4 +53,5 @@ class Repository {
     sqlite3_stmt* stmt_update_tone_ = nullptr;
     sqlite3_stmt* stmt_delete_user_ = nullptr;
     sqlite3_stmt* stmt_set_last_notified_week_ = nullptr;
+    sqlite3_stmt* stmt_update_profile_ = nullptr;
 };

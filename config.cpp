@@ -61,7 +61,8 @@ Config LoadConfig(const std::string& path) {
     Config config{
         .bot_token = values["BOT_TOKEN"],
         .mini_app_url = values["MINI_APP_URL"],
-        .share_storage_chat_id = 0
+        .share_storage_chat_id = 0,
+        .admin_user_id = 0
     };
     if (config.bot_token.empty()) {
         throw std::runtime_error("BOT_TOKEN is not set in " + path);
@@ -82,6 +83,18 @@ Config LoadConfig(const std::string& path) {
     } catch (const std::exception&) {
         throw std::runtime_error(
             "SHARE_STORAGE_CHAT_ID must be a negative channel ID in " + path
+        );
+    }
+    try {
+        std::size_t parsed = 0;
+        config.admin_user_id = std::stoll(values["ADMIN_USER_ID"], &parsed);
+        if (parsed != values["ADMIN_USER_ID"].size() ||
+            config.admin_user_id <= 0) {
+            throw std::invalid_argument{"invalid user ID"};
+        }
+    } catch (const std::exception&) {
+        throw std::runtime_error(
+            "ADMIN_USER_ID must be a positive Telegram user ID in " + path
         );
     }
     return config;

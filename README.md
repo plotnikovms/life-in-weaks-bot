@@ -45,7 +45,7 @@ make
 Equivalent command:
 
 ```bash
-clang++ bot.cpp config.cpp date_utils.cpp message_tone.cpp mini_app.cpp \
+clang++ analytics.cpp bot.cpp config.cpp date_utils.cpp message_tone.cpp mini_app.cpp \
   repository.cpp share_message.cpp weekly_notifier.cpp \
   -std=c++20 \
   -stdlib=libc++ \
@@ -97,6 +97,7 @@ cp .env.example .env
 BOT_TOKEN=123456:ABC...
 MINI_APP_URL=https://<github-user>.github.io/<repository>/
 SHARE_STORAGE_CHAT_ID=-1001234567890
+ADMIN_USER_ID=123456789
 ```
 
 Then start the bot:
@@ -138,6 +139,22 @@ Telegram and appear in the bot's `/` command menu.
 Use `/test_notification` to preview a dedicated sample for the currently
 selected tone. It does not reveal the regular message pool or change the saved
 notification state. Real reminders select a random message for that tone.
+
+## Private analytics
+
+The Telegram account configured by `ADMIN_USER_ID` has access to hidden admin
+commands that are not published in `/help` or the command menu:
+
+- `/stats` — totals, new and active users, tones, and referral conversions;
+- `/users` — the latest 30 users with Telegram profile links;
+- `/referrals` — invitation ranking;
+- `/user ID` — a detailed profile for one registered user.
+
+The database stores `username`, `first_name`, `last_name`, `created_at`, and
+`last_seen_at`. Existing databases are migrated automatically. Existing users
+keep all previous data; their Telegram profile and last activity are filled in
+the next time they interact with the bot. Their original registration time is
+left unknown because it cannot be reconstructed reliably.
 
 For the current prototype, the bot appends the birthday, Telegram user ID, and
 bot username to the Web App URL:

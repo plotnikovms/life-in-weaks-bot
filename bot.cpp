@@ -1,3 +1,4 @@
+#include "analytics.hpp"
 #include "config.hpp"
 #include "date_utils.hpp"
 #include "mini_app.hpp"
@@ -33,6 +34,12 @@ constexpr std::string_view kHelpText =
 bool IsPrivateMessage(const TgBot::Message::Ptr& message) {
     return message && message->chat &&
         message->chat->type == TgBot::Chat::Type::Private;
+}
+
+std::int64_t UnixNow() {
+    return std::chrono::duration_cast<std::chrono::seconds>(
+        std::chrono::system_clock::now().time_since_epoch()
+    ).count();
 }
 
 TgBot::BotCommand::Ptr MakeBotCommand(
@@ -334,6 +341,13 @@ void RegisterHandlers(
             }
 
             const std::int64_t user_id = query->from->id;
+            repository.UpdateProfile(
+                user_id,
+                query->from->username,
+                query->from->firstName,
+                query->from->lastName,
+                UnixNow()
+            );
             const auto edit_message = [&bot, &query](const std::string& text) {
                 bot.getApi().editMessageText(
                     text,
@@ -395,7 +409,19 @@ void RegisterHandlers(
          changing_birthday, pending_referrers](
             TgBot::Message::Ptr message
         ) {
-            if (!IsPrivateMessage(message) || message->text.empty() ||
+            if (!IsPrivateMessage(message)) {
+                return;
+            }
+            if (message->from) {
+                repository.UpdateProfile(
+                    message->from->id,
+                    message->from->username,
+                    message->from->firstName,
+                    message->from->lastName,
+                    UnixNow()
+                );
+            }
+            if (message->text.empty() ||
                 message->text.starts_with('/')) {
                 return;
             }
@@ -466,13 +492,19 @@ void RegisterHandlers(
                 return;
             }
 
+            const std::int64_t now = UnixNow();
             const User user{
                 .user_id = user_id,
                 .birthday = *birthday,
                 .last_notified_week = lived_weeks,
                 .referred_by = pending_referrers->contains(user_id)
                     ? std::optional<std::int64_t>{pending_referrers->at(user_id)}
-                    : std::nullopt
+                    : std::nullopt,
+                .username = message->from ? message->from->username : "",
+                .first_name = message->from ? message->from->firstName : "",
+                .last_name = message->from ? message->from->lastName : "",
+                .created_at = now,
+                .last_seen_at = now
             };
 
             if (!repository.AddUser(user)) {
@@ -508,6 +540,7 @@ int main() {
         Repository repository("users.db");
         TgBot::Bot bot(config.bot_token);
         const std::string bot_username = bot.getApi().getMe()->username;
+        RegisterAnalyticsHandlers(bot, repository, config.admin_user_id);
         RegisterHandlers(
             bot,
             repository,

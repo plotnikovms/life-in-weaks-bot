@@ -8,6 +8,7 @@
 #include <iostream>
 #include <stdexcept>
 #include <string>
+#include <utility>
 
 namespace {
 
@@ -66,6 +67,18 @@ User ReadUser(sqlite3_stmt* statement) {
         ).value_or(MessageTone::Calm);
     }
 
+    const auto read_text = [statement](int column) {
+        const auto* value = sqlite3_column_text(statement, column);
+        return value == nullptr
+            ? std::string{}
+            : std::string{reinterpret_cast<const char*>(value)};
+    };
+    const auto read_optional_integer = [statement](int column) {
+        return sqlite3_column_type(statement, column) == SQLITE_NULL
+            ? std::optional<std::int64_t>{}
+            : std::optional<std::int64_t>{sqlite3_column_int64(statement, column)};
+    };
+
     return User{
         .user_id = sqlite3_column_int64(statement, 0),
         .birthday = std::chrono::sys_days{
@@ -73,9 +86,12 @@ User ReadUser(sqlite3_stmt* statement) {
         },
         .last_notified_week = last_notified_week,
         .message_tone = tone,
-        .referred_by = sqlite3_column_type(statement, 4) == SQLITE_NULL
-            ? std::nullopt
-            : std::optional<std::int64_t>{sqlite3_column_int64(statement, 4)}
+        .referred_by = read_optional_integer(4),
+        .username = read_text(5),
+        .first_name = read_text(6),
+        .last_name = read_text(7),
+        .created_at = read_optional_integer(8),
+        .last_seen_at = read_optional_integer(9)
     };
 }
 
@@ -91,7 +107,8 @@ Repository::Repository(const char* db_name) {
                 "user_id integer primary key, birthday integer not null, "
                 "last_notified_week integer, "
                 "message_tone text not null default 'calm', "
-                "referred_by integer)",
+                "referred_by integer, username text, first_name text, "
+                "last_name text, created_at integer, last_seen_at integer)",
                 nullptr,
                 nullptr,
                 nullptr
@@ -139,12 +156,29 @@ Repository::Repository(const char* db_name) {
                 "add referred_by column failed"
             );
         }
+        const std::pair<const char*, const char*> profile_columns[]{
+            {"username", "alter table users add column username text"},
+            {"first_name", "alter table users add column first_name text"},
+            {"last_name", "alter table users add column last_name text"},
+            {"created_at", "alter table users add column created_at integer"},
+            {"last_seen_at", "alter table users add column last_seen_at integer"}
+        };
+        for (const auto& [column, sql] : profile_columns) {
+            if (!HasColumn(db_, "users", column)) {
+                CheckSqlite(
+                    sqlite3_exec(db_, sql, nullptr, nullptr, nullptr),
+                    db_,
+                    "add analytics column failed"
+                );
+            }
+        }
         CheckSqlite(
             sqlite3_prepare_v2(
                 db_,
                 "insert into users "
-                "(user_id, birthday, last_notified_week, message_tone, referred_by) "
-                "values (?, ?, ?, ?, ?)",
+                "(user_id, birthday, last_notified_week, message_tone, "
+                "referred_by, username, first_name, last_name, created_at, "
+                "last_seen_at) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 -1,
                 &stmt_add_,
                 nullptr
@@ -156,7 +190,8 @@ Repository::Repository(const char* db_name) {
             sqlite3_prepare_v2(
                 db_,
                 "select user_id, birthday, last_notified_week, message_tone, "
-                "referred_by "
+                "referred_by, username, first_name, last_name, created_at, "
+                "last_seen_at "
                 "from users where user_id = ?",
                 -1,
                 &stmt_get_,
@@ -169,7 +204,8 @@ Repository::Repository(const char* db_name) {
             sqlite3_prepare_v2(
                 db_,
                 "select user_id, birthday, last_notified_week, message_tone, "
-                "referred_by "
+                "referred_by, username, first_name, last_name, created_at, "
+                "last_seen_at "
                 "from users",
                 -1,
                 &stmt_get_all_,
@@ -223,6 +259,18 @@ Repository::Repository(const char* db_name) {
             db_,
             "prepare SetLastNotifiedWeek failed"
         );
+        CheckSqlite(
+            sqlite3_prepare_v2(
+                db_,
+                "update users set username = ?, first_name = ?, last_name = ?, "
+                "last_seen_at = ? where user_id = ?",
+                -1,
+                &stmt_update_profile_,
+                nullptr
+            ),
+            db_,
+            "prepare UpdateProfile failed"
+        );
     } catch (...) {
         Close();
         throw;
@@ -269,6 +317,30 @@ bool Repository::AddUser(const User& user) const noexcept {
         } else {
             result = sqlite3_bind_null(stmt_add_, 5);
         }
+    }
+    const std::string* profile_values[]{
+        &user.username,
+        &user.first_name,
+        &user.last_name
+    };
+    for (int index = 0; index < 3 && result == SQLITE_OK; ++index) {
+        result = sqlite3_bind_text(
+            stmt_add_,
+            6 + index,
+            profile_values[index]->c_str(),
+            -1,
+            SQLITE_TRANSIENT
+        );
+    }
+    if (result == SQLITE_OK) {
+        result = user.created_at
+            ? sqlite3_bind_int64(stmt_add_, 9, *user.created_at)
+            : sqlite3_bind_null(stmt_add_, 9);
+    }
+    if (result == SQLITE_OK) {
+        result = user.last_seen_at
+            ? sqlite3_bind_int64(stmt_add_, 10, *user.last_seen_at)
+            : sqlite3_bind_null(stmt_add_, 10);
     }
     if (result == SQLITE_OK) {
         result = sqlite3_step(stmt_add_);
@@ -441,6 +513,42 @@ bool Repository::SetLastNotifiedWeek(
     return updated;
 }
 
+bool Repository::UpdateProfile(
+    std::int64_t user_id,
+    const std::string& username,
+    const std::string& first_name,
+    const std::string& last_name,
+    std::int64_t last_seen_at
+) const noexcept {
+    const std::string* values[]{&username, &first_name, &last_name};
+    int result = SQLITE_OK;
+    for (int index = 0; index < 3 && result == SQLITE_OK; ++index) {
+        result = sqlite3_bind_text(
+            stmt_update_profile_,
+            index + 1,
+            values[index]->c_str(),
+            -1,
+            SQLITE_TRANSIENT
+        );
+    }
+    if (result == SQLITE_OK) {
+        result = sqlite3_bind_int64(stmt_update_profile_, 4, last_seen_at);
+    }
+    if (result == SQLITE_OK) {
+        result = sqlite3_bind_int64(stmt_update_profile_, 5, user_id);
+    }
+    if (result == SQLITE_OK) {
+        result = sqlite3_step(stmt_update_profile_);
+    }
+    if (result != SQLITE_DONE) {
+        std::cerr << "UpdateProfile failed: " << sqlite3_errmsg(db_) << '\n';
+        ResetStatement(stmt_update_profile_);
+        return false;
+    }
+    ResetStatement(stmt_update_profile_);
+    return true;
+}
+
 void Repository::Close() noexcept {
     sqlite3_finalize(stmt_add_);
     sqlite3_finalize(stmt_get_);
@@ -449,6 +557,7 @@ void Repository::Close() noexcept {
     sqlite3_finalize(stmt_update_tone_);
     sqlite3_finalize(stmt_delete_user_);
     sqlite3_finalize(stmt_set_last_notified_week_);
+    sqlite3_finalize(stmt_update_profile_);
     sqlite3_close(db_);
     stmt_add_ = nullptr;
     stmt_get_ = nullptr;
@@ -457,5 +566,6 @@ void Repository::Close() noexcept {
     stmt_update_tone_ = nullptr;
     stmt_delete_user_ = nullptr;
     stmt_set_last_notified_week_ = nullptr;
+    stmt_update_profile_ = nullptr;
     db_ = nullptr;
 }
