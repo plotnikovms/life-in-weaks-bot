@@ -30,6 +30,11 @@ constexpr std::string_view kHelpText =
     "/tone — выбрать тон еженедельных сообщений\n"
     "/delete_me — удалить все свои данные";
 
+bool IsPrivateMessage(const TgBot::Message::Ptr& message) {
+    return message && message->chat &&
+        message->chat->type == TgBot::Chat::Type::Private;
+}
+
 TgBot::BotCommand::Ptr MakeBotCommand(
     const std::string& command,
     const std::string& description
@@ -137,6 +142,7 @@ void RegisterHandlers(
     TgBot::Bot& bot,
     Repository& repository,
     const std::string& mini_app_url,
+    std::int64_t share_storage_chat_id,
     const std::string& bot_username
 ) {
     auto changing_birthday =
@@ -146,10 +152,13 @@ void RegisterHandlers(
 
     bot.getEvents().onCommand(
         "start",
-        [&bot, &repository, mini_app_url, bot_username, changing_birthday,
-         pending_referrers](
+        [&bot, &repository, mini_app_url, share_storage_chat_id, bot_username,
+         changing_birthday, pending_referrers](
             TgBot::Message::Ptr message
         ) {
+            if (!IsPrivateMessage(message)) {
+                return;
+            }
             changing_birthday->erase(message->chat->id);
             const auto user = repository.GetUser(message->chat->id);
             if (user) {
@@ -158,6 +167,7 @@ void RegisterHandlers(
                     message->chat->id,
                     mini_app_url,
                     user->birthday,
+                    share_storage_chat_id,
                     bot_username,
                     "С возвращением! Вот твой календарь жизни."
                 );
@@ -193,6 +203,9 @@ void RegisterHandlers(
     bot.getEvents().onCommand(
         "help",
         [&bot](TgBot::Message::Ptr message) {
+            if (!IsPrivateMessage(message)) {
+                return;
+            }
             bot.getApi().sendMessage(
                 message->chat->id,
                 std::string{kHelpText}
@@ -202,7 +215,12 @@ void RegisterHandlers(
 
     bot.getEvents().onCommand(
         "test_notification",
-        [&bot, &repository, mini_app_url, bot_username](TgBot::Message::Ptr message) {
+        [&bot, &repository, mini_app_url, share_storage_chat_id, bot_username](
+            TgBot::Message::Ptr message
+        ) {
+            if (!IsPrivateMessage(message)) {
+                return;
+            }
             const auto user = repository.GetUser(message->chat->id);
             if (!user) {
                 bot.getApi().sendMessage(
@@ -217,6 +235,7 @@ void RegisterHandlers(
                 message->chat->id,
                 mini_app_url,
                 user->birthday,
+                share_storage_chat_id,
                 bot_username,
                 "Так будет выглядеть следующее уведомление:\n\n" +
                     PreviewWeeklyMessage(user->message_tone)
@@ -227,6 +246,9 @@ void RegisterHandlers(
     bot.getEvents().onCommand(
         "change_birthday",
         [&bot, &repository, changing_birthday](TgBot::Message::Ptr message) {
+            if (!IsPrivateMessage(message)) {
+                return;
+            }
             const std::int64_t user_id = message->chat->id;
             if (!repository.GetUser(user_id)) {
                 bot.getApi().sendMessage(
@@ -247,6 +269,9 @@ void RegisterHandlers(
     bot.getEvents().onCommand(
         "tone",
         [&bot, &repository](TgBot::Message::Ptr message) {
+            if (!IsPrivateMessage(message)) {
+                return;
+            }
             const auto user = repository.GetUser(message->chat->id);
             if (!user) {
                 bot.getApi().sendMessage(
@@ -271,6 +296,9 @@ void RegisterHandlers(
     bot.getEvents().onCommand(
         "delete_me",
         [&bot, &repository](TgBot::Message::Ptr message) {
+            if (!IsPrivateMessage(message)) {
+                return;
+            }
             if (!repository.GetUser(message->chat->id)) {
                 bot.getApi().sendMessage(
                     message->chat->id,
@@ -294,6 +322,7 @@ void RegisterHandlers(
             TgBot::CallbackQuery::Ptr query
         ) {
             if (!query->message || !query->from ||
+                !IsPrivateMessage(query->message) ||
                 query->message->chat->id != query->from->id) {
                 bot.getApi().answerCallbackQuery(
                     query->id,
@@ -361,11 +390,12 @@ void RegisterHandlers(
     );
 
     bot.getEvents().onAnyMessage(
-        [&bot, &repository, mini_app_url, bot_username, changing_birthday,
-         pending_referrers](
+        [&bot, &repository, mini_app_url, share_storage_chat_id, bot_username,
+         changing_birthday, pending_referrers](
             TgBot::Message::Ptr message
         ) {
-            if (message->text.empty() || message->text.starts_with('/')) {
+            if (!IsPrivateMessage(message) || message->text.empty() ||
+                message->text.starts_with('/')) {
                 return;
             }
 
@@ -379,6 +409,7 @@ void RegisterHandlers(
                     message->chat->id,
                     mini_app_url,
                     existing_user->birthday,
+                    share_storage_chat_id,
                     bot_username,
                     "Твой календарь жизни готов."
                 );
@@ -427,6 +458,7 @@ void RegisterHandlers(
                     user_id,
                     mini_app_url,
                     *birthday,
+                    share_storage_chat_id,
                     bot_username,
                     BirthdayChangedMessage(existing_user->birthday, *birthday)
                 );
@@ -457,6 +489,7 @@ void RegisterHandlers(
                 message->chat->id,
                 mini_app_url,
                 *birthday,
+                share_storage_chat_id,
                 bot_username,
                 "Готово! Дата сохранена — вот твой календарь жизни. "
                 "Теперь каждую новую прожитую неделю я буду присылать "
@@ -474,12 +507,19 @@ int main() {
         Repository repository("users.db");
         TgBot::Bot bot(config.bot_token);
         const std::string bot_username = bot.getApi().getMe()->username;
-        RegisterHandlers(bot, repository, config.mini_app_url, bot_username);
+        RegisterHandlers(
+            bot,
+            repository,
+            config.mini_app_url,
+            config.share_storage_chat_id,
+            bot_username
+        );
         PublishBotCommands(bot);
         WeeklyNotifier notifier(
             bot,
             repository,
             config.mini_app_url,
+            config.share_storage_chat_id,
             bot_username
         );
 

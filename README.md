@@ -34,6 +34,7 @@ Dependencies already used by this project:
 - tgbot-cpp installed under `/usr/local`
 - Boost / OpenSSL under Homebrew
 - SQLite
+- libpng and FreeType
 
 Build:
 
@@ -50,10 +51,14 @@ clang++ bot.cpp config.cpp date_utils.cpp message_tone.cpp mini_app.cpp \
   -stdlib=libc++ \
   -I/usr/local/include \
   -I/opt/homebrew/include \
+  -I/opt/homebrew/opt/freetype/include/freetype2 \
   -L/usr/local/lib \
   -L/opt/homebrew/lib \
+  -L/opt/homebrew/opt/freetype/lib \
   -lTgBot \
   -lsqlite3 \
+  -lpng \
+  -lfreetype \
   -lssl \
   -lcrypto \
   -pthread \
@@ -91,6 +96,7 @@ cp .env.example .env
 ```dotenv
 BOT_TOKEN=123456:ABC...
 MINI_APP_URL=https://<github-user>.github.io/<repository>/
+SHARE_STORAGE_CHAT_ID=-1001234567890
 ```
 
 Then start the bot:
@@ -169,11 +175,16 @@ Life in Weeks image, the user's age in years and months, a referral link, and a
 button for creating a new calendar. It does not open the operating system's
 file-sharing dialog or require a share extension.
 
-Prepared messages are created through the Bot API method
-`savePreparedInlineMessage`. The static share image is hosted alongside the
-Mini App as `web/share-card.png`; its editable source is
-`web/share-card.svg`. Older Telegram clients fall back to sharing the referral
-link without an image.
+The C++ bot renders the user's actual 80 × 52 week grid with libpng, silently
+uploads it to the private channel configured by `SHARE_STORAGE_CHAT_ID`, gets a
+reusable Telegram `file_id`, and immediately deletes the technical channel
+post. It then creates a prepared message through the Bot API method
+`savePreparedInlineMessage`. Both the production and test bots must be channel
+administrators. Older Telegram clients fall back to sharing the referral link
+without an image.
+
+Only private messages are treated as bot commands or birthday input. Posts in
+the storage channel and other group/channel messages are ignored.
 
 Referral links use this format:
 

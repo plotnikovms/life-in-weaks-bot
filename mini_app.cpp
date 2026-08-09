@@ -41,6 +41,7 @@ void SendMiniApp(
     std::int64_t chat_id,
     const std::string& mini_app_url,
     std::chrono::sys_days birthday,
+    std::int64_t share_storage_chat_id,
     const std::string& bot_username,
     const std::string& message
 ) {
@@ -48,7 +49,7 @@ void SendMiniApp(
         bot,
         chat_id,
         birthday,
-        mini_app_url,
+        share_storage_chat_id,
         bot_username
     );
     bot.getApi().sendMessage(

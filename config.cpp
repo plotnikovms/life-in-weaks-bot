@@ -60,13 +60,29 @@ Config LoadConfig(const std::string& path) {
 
     Config config{
         .bot_token = values["BOT_TOKEN"],
-        .mini_app_url = values["MINI_APP_URL"]
+        .mini_app_url = values["MINI_APP_URL"],
+        .share_storage_chat_id = 0
     };
     if (config.bot_token.empty()) {
         throw std::runtime_error("BOT_TOKEN is not set in " + path);
     }
     if (config.mini_app_url.empty()) {
         throw std::runtime_error("MINI_APP_URL is not set in " + path);
+    }
+    try {
+        std::size_t parsed = 0;
+        config.share_storage_chat_id = std::stoll(
+            values["SHARE_STORAGE_CHAT_ID"],
+            &parsed
+        );
+        if (parsed != values["SHARE_STORAGE_CHAT_ID"].size() ||
+            config.share_storage_chat_id >= 0) {
+            throw std::invalid_argument{"invalid channel ID"};
+        }
+    } catch (const std::exception&) {
+        throw std::runtime_error(
+            "SHARE_STORAGE_CHAT_ID must be a negative channel ID in " + path
+        );
     }
     return config;
 }

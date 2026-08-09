@@ -11,6 +11,6 @@ std::optional<std::string> PrepareShareMessage(
     const TgBot::Bot& bot,
     std::int64_t user_id,
     std::chrono::sys_days birthday,
-    const std::string& mini_app_url,
+    std::int64_t storage_chat_id,
     const std::string& bot_username
 );

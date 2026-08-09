@@ -5,15 +5,19 @@ HEADERS := config.hpp date_utils.hpp message_tone.hpp mini_app.hpp repository.hp
 
 INCLUDES := \
 	-I/usr/local/include \
-	-I/opt/homebrew/include
+	-I/opt/homebrew/include \
+	-I/opt/homebrew/opt/freetype/include/freetype2
 
 LIB_DIRS := \
 	-L/usr/local/lib \
-	-L/opt/homebrew/lib
+	-L/opt/homebrew/lib \
+	-L/opt/homebrew/opt/freetype/lib
 
 LIBS := \
 	-lTgBot \
 	-lsqlite3 \
+	-lpng \
+	-lfreetype \
 	-lssl \
 	-lcrypto \
 	-pthread
