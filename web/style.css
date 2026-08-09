@@ -435,10 +435,10 @@ h1 {
     .app {
         padding-top:
             max(
-                32px,
-                calc(env(safe-area-inset-top) + 32px),
-                calc(var(--tg-safe-area-inset-top, 0px) + 32px),
-                calc(var(--tg-content-safe-area-inset-top, 0px) + 16px)
+                44px,
+                calc(env(safe-area-inset-top) + 44px),
+                calc(var(--tg-safe-area-inset-top, 0px) + 44px),
+                calc(var(--tg-content-safe-area-inset-top, 0px) + 28px)
             );
 
         padding-left:
