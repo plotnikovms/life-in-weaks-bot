@@ -76,15 +76,31 @@ body {
 
     margin: 0 auto;
 
-    padding:
+    padding-top:
         max(
             20px,
-            env(safe-area-inset-top)
-        )
-        18px
+            calc(env(safe-area-inset-top) + 12px),
+            calc(var(--tg-safe-area-inset-top, 0px) + 12px),
+            calc(var(--tg-content-safe-area-inset-top, 0px) + 12px)
+        );
+
+    padding-right:
+        max(
+            18px,
+            var(--tg-content-safe-area-inset-right, 0px)
+        );
+
+    padding-bottom:
         max(
             28px,
-            env(safe-area-inset-bottom)
+            env(safe-area-inset-bottom),
+            var(--tg-content-safe-area-inset-bottom, 0px)
+        );
+
+    padding-left:
+        max(
+            18px,
+            var(--tg-content-safe-area-inset-left, 0px)
         );
 }
 
@@ -417,8 +433,17 @@ h1 {
 
 @media (max-width: 520px) {
     .app {
-        padding-left: 8px;
-        padding-right: 8px;
+        padding-left:
+            max(
+                8px,
+                var(--tg-content-safe-area-inset-left, 0px)
+            );
+
+        padding-right:
+            max(
+                8px,
+                var(--tg-content-safe-area-inset-right, 0px)
+            );
     }
 
     .hero {
