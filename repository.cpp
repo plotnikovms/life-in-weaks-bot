@@ -72,7 +72,10 @@ User ReadUser(sqlite3_stmt* statement) {
             std::chrono::days{sqlite3_column_int64(statement, 1)}
         },
         .last_notified_week = last_notified_week,
-        .message_tone = tone
+        .message_tone = tone,
+        .referred_by = sqlite3_column_type(statement, 4) == SQLITE_NULL
+            ? std::nullopt
+            : std::optional<std::int64_t>{sqlite3_column_int64(statement, 4)}
     };
 }
 
@@ -87,7 +90,8 @@ Repository::Repository(const char* db_name) {
                 "create table if not exists users ("
                 "user_id integer primary key, birthday integer not null, "
                 "last_notified_week integer, "
-                "message_tone text not null default 'calm')",
+                "message_tone text not null default 'calm', "
+                "referred_by integer)",
                 nullptr,
                 nullptr,
                 nullptr
@@ -122,12 +126,25 @@ Repository::Repository(const char* db_name) {
                 "add message_tone column failed"
             );
         }
+        if (!HasColumn(db_, "users", "referred_by")) {
+            CheckSqlite(
+                sqlite3_exec(
+                    db_,
+                    "alter table users add column referred_by integer",
+                    nullptr,
+                    nullptr,
+                    nullptr
+                ),
+                db_,
+                "add referred_by column failed"
+            );
+        }
         CheckSqlite(
             sqlite3_prepare_v2(
                 db_,
                 "insert into users "
-                "(user_id, birthday, last_notified_week, message_tone) "
-                "values (?, ?, ?, ?)",
+                "(user_id, birthday, last_notified_week, message_tone, referred_by) "
+                "values (?, ?, ?, ?, ?)",
                 -1,
                 &stmt_add_,
                 nullptr
@@ -138,7 +155,8 @@ Repository::Repository(const char* db_name) {
         CheckSqlite(
             sqlite3_prepare_v2(
                 db_,
-                "select user_id, birthday, last_notified_week, message_tone "
+                "select user_id, birthday, last_notified_week, message_tone, "
+                "referred_by "
                 "from users where user_id = ?",
                 -1,
                 &stmt_get_,
@@ -150,7 +168,8 @@ Repository::Repository(const char* db_name) {
         CheckSqlite(
             sqlite3_prepare_v2(
                 db_,
-                "select user_id, birthday, last_notified_week, message_tone "
+                "select user_id, birthday, last_notified_week, message_tone, "
+                "referred_by "
                 "from users",
                 -1,
                 &stmt_get_all_,
@@ -243,6 +262,13 @@ bool Repository::AddUser(const User& user) const noexcept {
             static_cast<int>(tone.size()),
             SQLITE_TRANSIENT
         );
+    }
+    if (result == SQLITE_OK) {
+        if (user.referred_by) {
+            result = sqlite3_bind_int64(stmt_add_, 5, *user.referred_by);
+        } else {
+            result = sqlite3_bind_null(stmt_add_, 5);
+        }
     }
     if (result == SQLITE_OK) {
         result = sqlite3_step(stmt_add_);

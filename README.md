@@ -3,7 +3,8 @@
 C++ Telegram bot + static Telegram Mini App.
 
 The bot asks for a birth date, stores it in SQLite, and sends an inline
-`web_app` button. Telegram opens the Mini App inside the client.
+`web_app` button. Telegram opens the Mini App inside the client. A user can
+generate a personal PNG card in the Mini App and share it with a referral link.
 
 ## Structure
 
@@ -132,10 +133,11 @@ Use `/test_notification` to preview a dedicated sample for the currently
 selected tone. It does not reveal the regular message pool or change the saved
 notification state. Real reminders select a random message for that tone.
 
-For the current prototype, the bot appends the birthday to the Web App URL:
+For the current prototype, the bot appends the birthday, Telegram user ID, and
+bot username to the Web App URL:
 
 ```text
-?birthday=2006-08-22
+?birthday=2006-08-22&user_id=123456789&bot=my_bot
 ```
 
 This is sufficient because the birthday is only used to render a visualization.
@@ -158,6 +160,31 @@ The Mini App:
 - marks lived weeks with the Telegram accent color;
 - highlights the current week;
 - shows age, lived weeks, and weeks left to 80.
+
+## Sharing
+
+The **Поделиться своей жизнью** button offers three card styles: soft, hard,
+and minimal. The Mini App renders a 1080 × 1350 PNG locally; the birth date is
+not printed on the card or uploaded anywhere. On platforms supporting file
+sharing, the native share sheet opens with the image and text. Otherwise the
+PNG is downloaded and Telegram opens a chat picker with the referral link.
+
+Referral links use this format:
+
+```text
+https://t.me/<bot>?start=share_<user_id>
+```
+
+After the invited person completes registration, the referrer's ID is stored
+in the nullable `users.referred_by` column. Existing databases are migrated
+automatically. For example, referral totals can be inspected with:
+
+```sql
+select referred_by, count(*)
+from users
+where referred_by is not null
+group by referred_by;
+```
 
 ## Weekly reminders
 

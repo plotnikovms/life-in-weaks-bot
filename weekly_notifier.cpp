@@ -84,11 +84,13 @@ std::string PreviewWeeklyMessage(MessageTone tone) {
 WeeklyNotifier::WeeklyNotifier(
     TgBot::Bot& bot,
     Repository& repository,
-    std::string mini_app_url
+    std::string mini_app_url,
+    std::string bot_username
 )
     : bot_(bot),
       repository_(repository),
-      mini_app_url_(std::move(mini_app_url)) {
+      mini_app_url_(std::move(mini_app_url)),
+      bot_username_(std::move(bot_username)) {
 }
 
 void WeeklyNotifier::RunIfDue() {
@@ -128,6 +130,7 @@ void WeeklyNotifier::NotifyUsers() {
                 user.user_id,
                 mini_app_url_,
                 user.birthday,
+                bot_username_,
                 SelectRandomWeeklyMessage(user.message_tone)
             );
             repository_.SetLastNotifiedWeek(user.user_id, current_week);

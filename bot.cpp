@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <charconv>
 #include <cstdint>
 #include <exception>
 #include <iostream>
@@ -16,6 +17,7 @@
 #include <string>
 #include <string_view>
 #include <unordered_set>
+#include <unordered_map>
 
 namespace {
 
@@ -134,14 +136,18 @@ std::string BirthdayChangedMessage(
 void RegisterHandlers(
     TgBot::Bot& bot,
     Repository& repository,
-    const std::string& mini_app_url
+    const std::string& mini_app_url,
+    const std::string& bot_username
 ) {
     auto changing_birthday =
         std::make_shared<std::unordered_set<std::int64_t>>();
+    auto pending_referrers =
+        std::make_shared<std::unordered_map<std::int64_t, std::int64_t>>();
 
     bot.getEvents().onCommand(
         "start",
-        [&bot, &repository, mini_app_url, changing_birthday](
+        [&bot, &repository, mini_app_url, bot_username, changing_birthday,
+         pending_referrers](
             TgBot::Message::Ptr message
         ) {
             changing_birthday->erase(message->chat->id);
@@ -152,9 +158,26 @@ void RegisterHandlers(
                     message->chat->id,
                     mini_app_url,
                     user->birthday,
+                    bot_username,
                     "С возвращением! Вот твой календарь жизни."
                 );
                 return;
+            }
+
+            constexpr std::string_view share_prefix = "/start share_";
+            const std::string_view text = message->text;
+            if (text.starts_with(share_prefix)) {
+                const std::string_view value = text.substr(share_prefix.size());
+                std::int64_t referrer = 0;
+                const auto [end, error] = std::from_chars(
+                    value.data(),
+                    value.data() + value.size(),
+                    referrer
+                );
+                if (error == std::errc{} && end == value.data() + value.size() &&
+                    referrer > 0 && referrer != message->chat->id) {
+                    (*pending_referrers)[message->chat->id] = referrer;
+                }
             }
 
             bot.getApi().sendMessage(
@@ -179,7 +202,7 @@ void RegisterHandlers(
 
     bot.getEvents().onCommand(
         "test_notification",
-        [&bot, &repository, mini_app_url](TgBot::Message::Ptr message) {
+        [&bot, &repository, mini_app_url, bot_username](TgBot::Message::Ptr message) {
             const auto user = repository.GetUser(message->chat->id);
             if (!user) {
                 bot.getApi().sendMessage(
@@ -194,6 +217,7 @@ void RegisterHandlers(
                 message->chat->id,
                 mini_app_url,
                 user->birthday,
+                bot_username,
                 "Так будет выглядеть следующее уведомление:\n\n" +
                     PreviewWeeklyMessage(user->message_tone)
             );
@@ -337,7 +361,8 @@ void RegisterHandlers(
     );
 
     bot.getEvents().onAnyMessage(
-        [&bot, &repository, mini_app_url, changing_birthday](
+        [&bot, &repository, mini_app_url, bot_username, changing_birthday,
+         pending_referrers](
             TgBot::Message::Ptr message
         ) {
             if (message->text.empty() || message->text.starts_with('/')) {
@@ -354,6 +379,7 @@ void RegisterHandlers(
                     message->chat->id,
                     mini_app_url,
                     existing_user->birthday,
+                    bot_username,
                     "Твой календарь жизни готов."
                 );
                 return;
@@ -401,6 +427,7 @@ void RegisterHandlers(
                     user_id,
                     mini_app_url,
                     *birthday,
+                    bot_username,
                     BirthdayChangedMessage(existing_user->birthday, *birthday)
                 );
                 return;
@@ -409,7 +436,10 @@ void RegisterHandlers(
             const User user{
                 .user_id = user_id,
                 .birthday = *birthday,
-                .last_notified_week = lived_weeks
+                .last_notified_week = lived_weeks,
+                .referred_by = pending_referrers->contains(user_id)
+                    ? std::optional<std::int64_t>{pending_referrers->at(user_id)}
+                    : std::nullopt
             };
 
             if (!repository.AddUser(user)) {
@@ -420,11 +450,14 @@ void RegisterHandlers(
                 return;
             }
 
+            pending_referrers->erase(user_id);
+
             SendMiniApp(
                 bot,
                 message->chat->id,
                 mini_app_url,
                 *birthday,
+                bot_username,
                 "Готово! Дата сохранена — вот твой календарь жизни. "
                 "Теперь каждую новую прожитую неделю я буду присылать "
                 "обновлённую визуализацию."
@@ -440,11 +473,17 @@ int main() {
         const Config config = LoadConfig(".env");
         Repository repository("users.db");
         TgBot::Bot bot(config.bot_token);
-        RegisterHandlers(bot, repository, config.mini_app_url);
+        const std::string bot_username = bot.getApi().getMe()->username;
+        RegisterHandlers(bot, repository, config.mini_app_url, bot_username);
         PublishBotCommands(bot);
-        WeeklyNotifier notifier(bot, repository, config.mini_app_url);
+        WeeklyNotifier notifier(
+            bot,
+            repository,
+            config.mini_app_url,
+            bot_username
+        );
 
-        std::cout << "Bot started: @" << bot.getApi().getMe()->username << '\n';
+        std::cout << "Bot started: @" << bot_username << '\n';
         TgBot::TgLongPoll long_poll(bot);
         while (true) {
             notifier.RunIfDue();

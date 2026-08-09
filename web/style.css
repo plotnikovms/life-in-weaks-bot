@@ -401,6 +401,116 @@ h1 {
     text-align: center;
 }
 
+.share-section {
+    display: grid;
+    justify-items: center;
+    gap: 8px;
+    margin-top: 18px;
+}
+
+.share-button {
+    min-height: 48px;
+    padding: 0 24px;
+    border: 0;
+    border-radius: 14px;
+    background: var(--accent);
+    color: var(--tg-theme-button-text-color, #ffffff);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.share-button:active {
+    transform: scale(0.98);
+}
+
+.share-hint,
+.share-status {
+    margin: 0;
+    color: var(--hint);
+    font-size: 11px;
+}
+
+.share-dialog {
+    width: min(calc(100% - 24px), 520px);
+    padding: 0;
+    border: 1px solid color-mix(in srgb, var(--hint) 24%, transparent);
+    border-radius: 20px;
+    background: var(--secondary-bg);
+    color: var(--text);
+}
+
+.share-dialog::backdrop {
+    background: rgb(0 0 0 / 58%);
+    backdrop-filter: blur(4px);
+}
+
+.share-panel {
+    padding: 20px;
+}
+
+.share-panel-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.share-panel h2 {
+    margin: 0;
+    font-size: 22px;
+}
+
+.close-button {
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--hint) 18%, transparent);
+    color: var(--text);
+    font-size: 25px;
+    line-height: 1;
+}
+
+.share-options {
+    display: grid;
+    gap: 8px;
+}
+
+.share-options button {
+    display: grid;
+    gap: 3px;
+    width: 100%;
+    padding: 14px;
+    border: 1px solid color-mix(in srgb, var(--hint) 22%, transparent);
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--bg) 70%, transparent);
+    color: var(--text);
+    text-align: left;
+    cursor: pointer;
+}
+
+.share-options button:active {
+    border-color: var(--accent);
+}
+
+.share-options span {
+    font-weight: 700;
+}
+
+.share-options small {
+    color: var(--hint);
+    font-size: 12px;
+}
+
+.share-status {
+    min-height: 16px;
+    margin-top: 12px;
+    text-align: center;
+}
+
 .error {
     margin-top: 20px;
 
