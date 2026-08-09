@@ -433,6 +433,14 @@ h1 {
 
 @media (max-width: 520px) {
     .app {
+        padding-top:
+            max(
+                32px,
+                calc(env(safe-area-inset-top) + 32px),
+                calc(var(--tg-safe-area-inset-top, 0px) + 32px),
+                calc(var(--tg-content-safe-area-inset-top, 0px) + 16px)
+            );
+
         padding-left:
             max(
                 8px,
