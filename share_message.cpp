@@ -14,6 +14,7 @@
 #include <filesystem>
 #include <iostream>
 #include <memory>
+#include <mutex>
 #include <sstream>
 #include <stdexcept>
 #include <string>
@@ -37,6 +38,7 @@ struct ShareCacheEntry {
 };
 
 std::unordered_map<std::int64_t, ShareCacheEntry> share_cache;
+std::mutex share_cache_mutex;
 
 struct Color {
     std::uint8_t red;
@@ -434,6 +436,7 @@ std::optional<std::string> PrepareShareMessage(
     std::int64_t storage_chat_id,
     const std::string& bot_username
 ) {
+    const std::lock_guard lock{share_cache_mutex};
     try {
         const auto now = std::chrono::system_clock::now();
         const auto today = std::chrono::floor<std::chrono::days>(now);

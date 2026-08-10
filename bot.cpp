@@ -71,7 +71,8 @@ void RunWeeklyNotifier(
 ) {
     try {
         Repository repository("users.db");
-        TgBot::Bot bot(config.bot_token);
+        TgBot::BoostHttpOnlySslClient http_client;
+        TgBot::Bot bot(config.bot_token, http_client);
         WeeklyNotifier notifier(
             bot,
             repository,
@@ -584,7 +585,8 @@ int main() {
     try {
         const Config config = LoadConfig(".env");
         Repository repository("users.db");
-        TgBot::Bot bot(config.bot_token);
+        TgBot::BoostHttpOnlySslClient http_client;
+        TgBot::Bot bot(config.bot_token, http_client);
         const std::string bot_username = bot.getApi().getMe()->username;
         RegisterAnalyticsHandlers(bot, repository, config.admin_user_id);
         RegisterHandlers(
