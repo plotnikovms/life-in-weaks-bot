@@ -113,6 +113,10 @@ void WeeklyNotifier::NotifyUsers() {
     }
 
     for (const auto& user : repository_.GetUsers()) {
+        if (!user.notifications_enabled) {
+            continue;
+        }
+
         const std::int64_t current_week = ElapsedWeeksBetween(
             user.birthday,
             today
@@ -141,11 +145,15 @@ void WeeklyNotifier::NotifyUsers() {
             );
             repository_.SetLastNotifiedElapsedWeek(user.user_id, current_week);
         } catch (const std::exception& exception) {
+            const std::string error = exception.what();
+            if (error.find("bot was blocked by the user") != std::string::npos) {
+                repository_.SetNotificationsEnabled(user.user_id, false);
+            }
             std::cerr
                 << "Weekly notification failed for user "
                 << user.user_id
                 << ": "
-                << exception.what()
+                << error
                 << '\n';
         }
     }

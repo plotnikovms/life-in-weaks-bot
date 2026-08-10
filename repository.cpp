@@ -92,7 +92,8 @@ User ReadUser(sqlite3_stmt* statement) {
         .first_name = read_text(6),
         .last_name = read_text(7),
         .created_at = read_optional_integer(8),
-        .last_seen_at = read_optional_integer(9)
+        .last_seen_at = read_optional_integer(9),
+        .notifications_enabled = sqlite3_column_int(statement, 11) != 0
     };
 }
 
@@ -110,7 +111,8 @@ Repository::Repository(const char* db_name) {
                 "message_tone text not null default 'calm', "
                 "referred_by integer, username text, first_name text, "
                 "last_name text, created_at integer, last_seen_at integer, "
-                "last_notified_elapsed_week integer)",
+                "last_notified_elapsed_week integer, "
+                "notifications_enabled integer not null default 1)",
                 nullptr,
                 nullptr,
                 nullptr
@@ -143,6 +145,20 @@ Repository::Repository(const char* db_name) {
                 ),
                 db_,
                 "add elapsed notification week column failed"
+            );
+        }
+        if (!HasColumn(db_, "users", "notifications_enabled")) {
+            CheckSqlite(
+                sqlite3_exec(
+                    db_,
+                    "alter table users add column notifications_enabled "
+                    "integer not null default 1",
+                    nullptr,
+                    nullptr,
+                    nullptr
+                ),
+                db_,
+                "add notifications enabled column failed"
             );
         }
         if (!HasColumn(db_, "users", "message_tone")) {
@@ -194,8 +210,9 @@ Repository::Repository(const char* db_name) {
                 "insert into users "
                 "(user_id, birthday, last_notified_week, message_tone, "
                 "referred_by, username, first_name, last_name, created_at, "
-                "last_seen_at, last_notified_elapsed_week) "
-                "values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "last_seen_at, last_notified_elapsed_week, "
+                "notifications_enabled) "
+                "values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 -1,
                 &stmt_add_,
                 nullptr
@@ -208,7 +225,8 @@ Repository::Repository(const char* db_name) {
                 db_,
                 "select user_id, birthday, last_notified_week, message_tone, "
                 "referred_by, username, first_name, last_name, created_at, "
-                "last_seen_at, last_notified_elapsed_week "
+                "last_seen_at, last_notified_elapsed_week, "
+                "notifications_enabled "
                 "from users where user_id = ?",
                 -1,
                 &stmt_get_,
@@ -222,7 +240,8 @@ Repository::Repository(const char* db_name) {
                 db_,
                 "select user_id, birthday, last_notified_week, message_tone, "
                 "referred_by, username, first_name, last_name, created_at, "
-                "last_seen_at, last_notified_elapsed_week "
+                "last_seen_at, last_notified_elapsed_week, "
+                "notifications_enabled "
                 "from users",
                 -1,
                 &stmt_get_all_,
@@ -281,8 +300,21 @@ Repository::Repository(const char* db_name) {
         CheckSqlite(
             sqlite3_prepare_v2(
                 db_,
+                "update users set notifications_enabled = ? "
+                "where user_id = ?",
+                -1,
+                &stmt_set_notifications_enabled_,
+                nullptr
+            ),
+            db_,
+            "prepare SetNotificationsEnabled failed"
+        );
+        CheckSqlite(
+            sqlite3_prepare_v2(
+                db_,
                 "update users set username = ?, first_name = ?, last_name = ?, "
-                "last_seen_at = ? where user_id = ?",
+                "last_seen_at = ?, notifications_enabled = 1 "
+                "where user_id = ?",
                 -1,
                 &stmt_update_profile_,
                 nullptr
@@ -369,6 +401,13 @@ bool Repository::AddUser(const User& user) const noexcept {
                 *user.last_notified_elapsed_week
             )
             : sqlite3_bind_null(stmt_add_, 11);
+    }
+    if (result == SQLITE_OK) {
+        result = sqlite3_bind_int(
+            stmt_add_,
+            12,
+            user.notifications_enabled ? 1 : 0
+        );
     }
     if (result == SQLITE_OK) {
         result = sqlite3_step(stmt_add_);
@@ -549,6 +588,38 @@ bool Repository::SetLastNotifiedElapsedWeek(
     return updated;
 }
 
+bool Repository::SetNotificationsEnabled(
+    std::int64_t user_id,
+    bool enabled
+) const noexcept {
+    int result = sqlite3_bind_int(
+        stmt_set_notifications_enabled_,
+        1,
+        enabled ? 1 : 0
+    );
+    if (result == SQLITE_OK) {
+        result = sqlite3_bind_int64(
+            stmt_set_notifications_enabled_,
+            2,
+            user_id
+        );
+    }
+    if (result == SQLITE_OK) {
+        result = sqlite3_step(stmt_set_notifications_enabled_);
+    }
+    if (result != SQLITE_DONE) {
+        std::cerr
+            << "SetNotificationsEnabled failed: "
+            << sqlite3_errmsg(db_)
+            << '\n';
+        ResetStatement(stmt_set_notifications_enabled_);
+        return false;
+    }
+
+    ResetStatement(stmt_set_notifications_enabled_);
+    return true;
+}
+
 bool Repository::UpdateProfile(
     std::int64_t user_id,
     const std::string& username,
@@ -593,6 +664,7 @@ void Repository::Close() noexcept {
     sqlite3_finalize(stmt_update_tone_);
     sqlite3_finalize(stmt_delete_user_);
     sqlite3_finalize(stmt_set_last_notified_elapsed_week_);
+    sqlite3_finalize(stmt_set_notifications_enabled_);
     sqlite3_finalize(stmt_update_profile_);
     sqlite3_close(db_);
     stmt_add_ = nullptr;
@@ -602,6 +674,7 @@ void Repository::Close() noexcept {
     stmt_update_tone_ = nullptr;
     stmt_delete_user_ = nullptr;
     stmt_set_last_notified_elapsed_week_ = nullptr;
+    stmt_set_notifications_enabled_ = nullptr;
     stmt_update_profile_ = nullptr;
     db_ = nullptr;
 }

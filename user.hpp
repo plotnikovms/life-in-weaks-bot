@@ -19,4 +19,5 @@ struct User {
     std::string last_name;
     std::optional<std::int64_t> created_at;
     std::optional<std::int64_t> last_seen_at;
+    bool notifications_enabled = true;
 };

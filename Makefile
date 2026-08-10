@@ -32,11 +32,16 @@ bot: $(SOURCES) $(HEADERS)
 run: bot
 	./bot
 
-test: date_utils_test
+test: date_utils_test repository_test
 	./date_utils_test
+	./repository_test
 
 date_utils_test: date_utils_test.cpp date_utils.cpp date_utils.hpp
 	$(CXX) date_utils_test.cpp date_utils.cpp $(CXXFLAGS) -o date_utils_test
 
+repository_test: repository_test.cpp repository.cpp repository.hpp user.hpp
+	$(CXX) repository_test.cpp repository.cpp message_tone.cpp \
+		$(CXXFLAGS) -lsqlite3 -o repository_test
+
 clean:
-	rm -f bot date_utils_test
+	rm -f bot date_utils_test repository_test
