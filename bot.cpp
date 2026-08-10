@@ -17,8 +17,10 @@
 #include <memory>
 #include <string>
 #include <string_view>
+#include <thread>
 #include <unordered_set>
 #include <unordered_map>
+#include <utility>
 
 namespace {
 
@@ -61,6 +63,40 @@ void PublishBotCommands(TgBot::Bot& bot) {
         MakeBotCommand("tone", "Выбрать тон сообщений"),
         MakeBotCommand("delete_me", "Удалить мои данные")
     });
+}
+
+void RunWeeklyNotifier(
+    Config config,
+    std::string bot_username
+) {
+    try {
+        Repository repository("users.db");
+        TgBot::Bot bot(config.bot_token);
+        WeeklyNotifier notifier(
+            bot,
+            repository,
+            config.mini_app_url,
+            config.share_storage_chat_id,
+            std::move(bot_username)
+        );
+
+        while (true) {
+            try {
+                notifier.RunIfDue();
+            } catch (const std::exception& exception) {
+                std::cerr
+                    << "Weekly notifier failed: "
+                    << exception.what()
+                    << '\n';
+            }
+            std::this_thread::sleep_for(std::chrono::seconds{1});
+        }
+    } catch (const std::exception& exception) {
+        std::cerr
+            << "Weekly notifier stopped: "
+            << exception.what()
+            << '\n';
+    }
 }
 
 TgBot::InlineKeyboardButton::Ptr MakeCallbackButton(
@@ -559,18 +595,15 @@ int main() {
             bot_username
         );
         PublishBotCommands(bot);
-        WeeklyNotifier notifier(
-            bot,
-            repository,
-            config.mini_app_url,
-            config.share_storage_chat_id,
+        std::thread(
+            RunWeeklyNotifier,
+            config,
             bot_username
-        );
+        ).detach();
 
         std::cout << "Bot started: @" << bot_username << '\n';
         TgBot::TgLongPoll long_poll(bot);
         while (true) {
-            notifier.RunIfDue();
             long_poll.start();
         }
     } catch (const std::exception& exception) {

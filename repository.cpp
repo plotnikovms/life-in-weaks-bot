@@ -103,6 +103,11 @@ Repository::Repository(const char* db_name) {
     try {
         CheckSqlite(sqlite3_open(db_name, &db_), db_, "sqlite3_open failed");
         CheckSqlite(
+            sqlite3_busy_timeout(db_, 5000),
+            db_,
+            "set sqlite busy timeout failed"
+        );
+        CheckSqlite(
             sqlite3_exec(
                 db_,
                 "create table if not exists users ("

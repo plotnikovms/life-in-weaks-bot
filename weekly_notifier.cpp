@@ -134,6 +134,8 @@ void WeeklyNotifier::NotifyUsers() {
         }
 
         try {
+            // Fail fast before preparing and uploading a personalized card.
+            bot_.getApi().sendChatAction(user.user_id, "typing");
             SendMiniApp(
                 bot_,
                 user.user_id,
